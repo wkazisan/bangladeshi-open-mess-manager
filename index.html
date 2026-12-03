@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bangladeshi Open Mess Manager</title>
+<meta name="description" content="বাংলাদেশের মেসের মিল ও বাজারের হিসাব — ওপেন সোর্স, ফ্রি।">
+<meta name="theme-color" content="#15803d">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Hind Siliguri',system-ui,sans-serif;background:#f0fdf4;color:#1a2e22;line-height:1.6}
+header{background:#15803d;color:#fff;padding:18px 16px;text-align:center}
+header h1{font-size:24px}
+header p{opacity:.9;font-size:14px}
+.topbar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;padding:10px;background:#fff;border-bottom:1px solid #d1e7d6;position:sticky;top:0;z-index:10}
+.topbar select,.topbar input{padding:8px;border:1px solid #b7d9c2;border-radius:8px;font-family:inherit;font-size:15px}
+button{font-family:inherit;cursor:pointer;border:none;border-radius:8px;padding:9px 16px;font-size:15px;font-weight:600}
+.btn-green{background:#15803d;color:#fff}
+.btn-green:hover{background:#166534}
+.btn-outline{background:#fff;border:1px solid #15803d;color:#15803d}
+.btn-red{background:#dc2626;color:#fff}
+.btn-small{padding:5px 10px;font-size:13px}
+main{max-width:960px;margin:0 auto;padding:16px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.tabs button{background:#e7f6ec;color:#14532d}
+.tabs button.active{background:#15803d;color:#fff}
+.card{background:#fff;border:1px solid #d1e7d6;border-radius:12px;padding:16px;margin-bottom:16px}
+.card h2{font-size:19px;margin-bottom:10px;color:#14532d}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:12px;text-align:center}
+.stat b{display:block;font-size:22px;color:#15803d}
+.stat span{font-size:13px;color:#4b5563}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{border-bottom:1px solid #e5e7eb;padding:8px 6px;text-align:left;vertical-align:top}
+th{background:#f0fdf4;color:#14532d}
+.pos{color:#15803d;font-weight:700}
+.neg{color:#dc2626;font-weight:700}
+form label{display:block;margin:8px 0 4px;font-weight:600}
+form input,form select,form textarea{width:100%;padding:9px;border:1px solid #b7d9c2;border-radius:8px;font-family:inherit;font-size:15px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:600px){.row{grid-template-columns:1fr}header h1{font-size:20px}}
+.bazar-item{display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:6px;align-items:end;margin-bottom:8px}
+@media(max-width:600px){.bazar-item{grid-template-columns:1fr 1fr}.bazar-item .full{grid-column:1/-1}}
+.muted{color:#6b7280;font-size:13px}
+.hidden{display:none!important}
+.badge{display:inline-block;background:#dcfce7;color:#166534;padding:2px 8px;border-radius:20px;font-size:12px}
+.receipt-thumb{max-width:120px;border-radius:8px;border:1px solid #ddd;margin-top:6px}
+#installHint{background:#fef9c3;border:1px solid #fde047;border-radius:10px;padding:10px 14px;margin-bottom:14px}
+footer{text-align:center;color:#6b7280;font-size:13px;padding:20px}
+#printReport{display:none}
+@media print{
+  body{background:#fff}
+  header,.topbar,.tabs,#adminPanel,#installHint,footer,.no-print{display:none!important}
+  #printReport{display:block!important}
+  main{max-width:100%;padding:0}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>🍲 Bangladeshi Open Mess Manager</h1>
+  <p>বাংলাদেশের মেসের মিল ও বাজারের হিসাব — ওপেন সোর্স</p>
+</header>
+<div class="topbar">
+  <label>মাস: <input type="month" id="monthPicker"></label>
+  <button class="btn-outline" id="installBtn" title="Chrome-এ Install করুন">📲 অ্যাপ হিসেবে Install করুন</button>
+  <button class="btn-green" id="loginBtn">🔐 Admin Login</button>
+  <button class="btn-red hidden" id="logoutBtn">Logout</button>
+</div>
+<main>
+  <div id="installHint" class="hidden">📲 <b>অ্যাপ হিসেবে ব্যবহার করুন:</b> Chrome-এর address bar-এর ডান পাশে Install আইকনে (🖥️⬇️) ক্লিক করুন, অথবা Chrome মেনু → <b>Install app</b> / <b>Add to Home screen</b> চাপুন।</div>
+
+  <div class="tabs" id="publicTabs">
+    <button class="active" data-tab="summary">📊 সারসংক্ষেপ</button>
+    <button data-tab="settlement">👥 সদস্য হিসাব</button>
+    <button data-tab="bazar">🛒 বাজার তালিকা</button>
+  </div>
+
+  <section id="tab-summary" class="tabpage">
+    <div class="card">
+      <h2>এই মাসের সারসংক্ষেপ</h2>
+      <div class="grid">
+        <div class="stat"><b id="stDeposit">৳০</b><span>মোট জমা</span></div>
+        <div class="stat"><b id="stBazar">৳০</b><span>মোট বাজার</span></div>
+        <div class="stat"><b id="stMeals">০</b><span>মোট মিল</span></div>
+        <div class="stat"><b id="stRate">৳০</b><span>মিল রেট</span></div>
+        <div class="stat"><b id="stCredit">৳০</b><span>দোকান বাকি</span></div>
+        <div class="stat"><b id="stFines">৳০</b><span>মোট জরিমানা</span></div>
+      </div>
+      <p class="muted" id="summaryNote" style="margin-top:10px"></p>
+    </div>
+  </section>
+
+  <section id="tab-settlement" class="tabpage hidden">
+    <div class="card">
+      <h2>সদস্য হিসাব (Settlement)</h2>
+      <div style="overflow-x:auto">
+      <table>
+        <thead><tr><th>নাম</th><th>জমা</th><th>জমার তারিখ</th><th>মিল</th><th>খরচ</th><th>জরিমানা</th><th>পাবে / দেবে</th></tr></thead>
+        <tbody id="settlementBody"></tbody>
+      </table>
+      </div>
+      <p class="muted">খরচ = মিল × মিল রেট + জরিমানা &nbsp;|&nbsp; পাবে = জমা − খরচ (ধনাত্মক হলে ফেরত পাবে, ঋণাত্মক হলে দিতে হবে)</p>
+    </div>
+  </section>
+
+  <section id="tab-bazar" class="tabpage hidden">
+    <div class="card">
+      <h2>বাজার তালিকা</h2>
+      <div id="bazarList"></div>
+    </div>
+  </section>
+
+  <!-- Admin CRM -->
+  <section id="adminPanel" class="hidden">
+    <div class="card">
+      <h2>🛠️ Admin CRM — নিয়ন্ত্রণ প্যানেল</h2>
+      <div class="tabs" id="adminTabs">
+        <button class="active" data-atab="members">সদস্য</button>
+        <button data-atab="deposits">জমা</button>
+        <button data-atab="meals">মিল</button>
+        <button data-atab="bazarAdd">বাজার</button>
+        <button data-atab="fines">জরিমানা</button>
+        <button data-atab="settings">সেটিংস</button>
+      </div>
+
+      <div id="atab-members" class="atabpage">
+        <form id="memberForm"><label>সদস্যের নাম</label><input id="memberName" placeholder="যেমন: করিম" required><br><br><button class="btn-green">➕ সদস্য যোগ করুন</button></form>
+        <div id="memberList" style="margin-top:12px"></div>
+      </div>
+
+      <div id="atab-deposits" class="atabpage hidden">
+        <form id="depositForm">
+          <div class="row"><div><label>সদস্য</label><select id="depMember"></select></div><div><label>তারিখ</label><input type="date" id="depDate" required></div></div>
+          <label>টাকার পরিমাণ</label><input type="number" id="depAmount" min="1" placeholder="যেমন: 3000" required><br><br>
+          <button class="btn-green">➕ জমা যোগ করুন</button>
+        </form>
+        <div id="depositList" style="margin-top:12px"></div>
+      </div>
+
+      <div id="atab-meals" class="atabpage hidden">
+        <form id="mealForm">
+          <div class="row"><div><label>সদস্য</label><select id="mealMember"></select></div><div><label>তারিখ</label><input type="date" id="mealDate" required></div></div>
+          <label>মিল সংখ্যা (ওই দিনে)</label><input type="number" id="mealCount" min="0" max="3" step="0.5" value="1" required><br><br>
+          <button class="btn-green">➕ মিল যোগ করুন</button>
+        </form>
+        <p class="muted">একই সদস্যের একই তারিখে আবার যোগ করলে মিল সংখ্যা যোগ হবে।</p>
+        <div id="mealList" style="margin-top:12px"></div>
+      </div>
+
+      <div id="atab-bazarAdd" class="atabpage hidden">
+        <form id="bazarForm">
+          <div class="row"><div><label>বাজারের তারিখ</label><input type="date" id="bzDate" required></div><div><label>কে বাজার করলো</label><select id="bzBy"></select></div></div>
+          <label>সদাই (প্রথম অক্ষর লিখলেই নাম আসবে)</label>
+          <div id="bazarItems"></div>
+          <button type="button" class="btn-outline" id="addBazarRow">➕ আরেকটি সদাই যোগ করুন</button>
+          <div class="row" style="margin-top:10px"><div><label>দোকান বাকি (টাকা)</label><input type="number" id="bzCredit" min="0" value="0"></div><div><label>মন্তব্য</label><input id="bzNote" placeholder="ঐচ্ছিক"></div></div>
+          <label>রিসিটের ছবি (ঐচ্ছিক)</label><input type="file" id="bzReceipt" accept="image/*">
+          <br><br><button class="btn-green">➕ বাজার যোগ করুন</button>
+        </form>
+        <div id="bazarAdminList" style="margin-top:12px"></div>
+      </div>
+
+      <div id="atab-fines" class="atabpage hidden">
+        <form id="fineForm">
+          <div class="row"><div><label>সদস্য</label><select id="fineMember"></select></div><div><label>তারিখ</label><input type="date" id="fineDate" required></div></div>
+          <div class="row"><div><label>জরিমানা (টাকা)</label><input type="number" id="fineAmount" min="1" required></div><div><label>কারণ</label><input id="fineReason" placeholder="যেমন: দেরিতে জমা"></div></div>
+          <br><button class="btn-green">➕ জরিমানা যোগ করুন</button>
+        </form>
+        <div id="fineList" style="margin-top:12px"></div>
+      </div>
+
+      <div id="atab-settings" class="atabpage hidden">
+        <h3>ডেটা</h3>
+        <p>
+          <button class="btn-green" id="btnPdf">📄 PDF রিপোর্ট</button>
+          <button class="btn-green" id="btnCsv">📊 Excel (CSV) ডাউনলোড</button>
+        </p>
+        <p style="margin-top:10px">
+          <button class="btn-outline" id="btnBackup">💾 ব্যাকআপ (JSON) ডাউনলোড</button>
+          <label class="btn-outline" style="display:inline-block;cursor:pointer">📥 ব্যাকআপ থেকে ফিরিয়ে আনুন <input type="file" id="importFile" accept=".json" class="hidden"></label>
+        </p>
+        <h3 style="margin-top:16px">Admin পাসওয়ার্ড বদলান</h3>
+        <form id="passForm">
+          <div class="row"><div><label>নতুন ইউজারনেম</label><input id="newUser" required></div><div><label>নতুন পাসওয়ার্ড</label><input id="newPass" type="password" required></div></div>
+          <br><button class="btn-green">পাসওয়ার্ড বদলান</button>
+        </form>
+        <p class="muted" style="margin-top:10px">ডিফল্ট লগইন: ইউজারনেম <b>manager</b>, পাসওয়ার্ড <b>mess1234</b> — প্রথম লগইনের পর অবশ্যই বদলে নিন।</p>
+      </div>
+    </div>
+  </section>
+
+  <div id="printReport"></div>
+</main>
+<footer>
+  Bangladeshi Open Mess Manager — ওপেন সোর্স (MIT License) •
+  <a href="https://github.com/wkazisan/bangladeshi-open-mess-manager">GitHub-এ দেখুন ও Contribute করুন</a>
+</footer>
+
+<!-- Login modal -->
+<div id="loginModal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:50">
+  <div class="card" style="width:320px;max-width:90vw">
+    <h2>Admin Login</h2>
+    <form id="loginForm">
+      <label>ইউজারনেম</label><input id="loginUser" required>
+      <label>পাসওয়ার্ড</label><input id="loginPass" type="password" required>
+      <p class="muted" id="loginErr"></p>
+      <br><button class="btn-green" style="width:100%">লগইন</button>
+      <button type="button" class="btn-outline" id="loginCancel" style="width:100%;margin-top:8px">বাতিল</button>
+    </form>
+  </div>
+</div>
+
+<datalist id="bazarProducts"></datalist>
+
+<script>
+"use strict";
+const LS_KEY='bomm_data_v1';
+const PRODUCTS=[
+["চাল","কেজি"],["আটা","কেজি"],["ময়দা","কেজি"],["সুজি","কেজি"],
+["মসুর ডাল","কেজি"],["মুগ ডাল","কেজি"],["ছোলা","কেজি"],["খেসারি ডাল","কেজি"],
+["আলু","কেজি"],["পেঁয়াজ","কেজি"],["রসুন","কেজি"],["আদা","কেজি"],["কাঁচা মরিচ","কেজি"],["শুকনা মরিচ","কেজি"],["লেবু","পিস"],["ধনেপাতা","আঁটি"],
+["সয়াবিন তেল","লিটার"],["সরিষার তেল","লিটার"],["লবণ","কেজি"],["চিনি","কেজি"],["চা পাতা","কেজি"],["গুঁড়া দুধ","প্যাকেট"],
+["ডিম","পিস"],["মুরগি","কেজি"],["গরুর মাংস","কেজি"],["খাসির মাংস","কেজি"],
+["রুই মাছ","কেজি"],["ইলিশ মাছ","কেজি"],["পাবদা মাছ","কেজি"],["তেলাপিয়া","কেজি"],["চিংড়ি","কেজি"],["কাতলা মাছ","কেজি"],
+["বেগুন","কেজি"],["টমেটো","কেজি"],["ফুলকপি","পিস"],["বাঁধাকপি","পিস"],["লাউ","পিস"],["মিষ্টি কুমড়া","কেজি"],["শসা","কেজি"],["গাজর","কেজি"],["মুলা","কেজি"],["করলা","কেজি"],["ঢেঁড়স","কেজি"],["পটল","কেজি"],["সিম","কেজি"],["কাঁচকলা","পিস"],
+["পালং শাক","আঁটি"],["লাল শাক","আঁটি"],["পুঁই শাক","আঁটি"],
+["হলুদ গুঁড়া","কেজি"],["মরিচ গুঁড়া","কেজি"],["ধনিয়া গুঁড়া","কেজি"],["জিরা","কেজি"],["গরম মসলা","প্যাকেট"],
+["সাবান","পিস"],["ডিটারজেন্ট","প্যাকেট"],["টিস্যু","প্যাকেট"],["টুথপেস্ট","পিস"],["শ্যাম্পু","পিস"]
+];
+const $=id=>document.getElementById(id);
+const bn=n=>Number(n||0).toLocaleString('bn-BD');
+const tk=n=>'৳'+bn(Math.round(n*100)/100);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const todayStr=()=>new Date().toISOString().slice(0,10);
+const monthStr=()=>new Date().toISOString().slice(0,7);
+
+function emptyData(){return{members:[],deposits:[],meals:[],bazar:[],fines:[],settings:{user:'manager',pass:'mess1234'}}}
+let data;
+try{data=JSON.parse(localStorage.getItem(LS_KEY))||emptyData();}catch(e){data=emptyData();}
+if(!data.settings)data.settings={user:'manager',pass:'mess1234'};
+let isAdmin=sessionStorage.getItem('bomm_admin')==='1';
+function save(){localStorage.setItem(LS_KEY,JSON.stringify(data));}
+function inMonth(d){return (d||'').slice(0,7)===$('monthPicker').value;}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+function compute(){
+  const dep={};let totalDep=0,totalBazar=0,totalMeals=0,totalCredit=0,totalFines=0;
+  data.members.forEach(m=>dep[m.id]={name:m.name,deposit:0,dates:[],meals:0,fines:0});
+  data.deposits.filter(d=>inMonth(d.date)).forEach(d=>{if(dep[d.memberId]){dep[d.memberId].deposit+=+d.amount;dep[d.memberId].dates.push(d.date);}totalDep+=+d.amount;});
+  data.meals.filter(m=>inMonth(m.date)).forEach(m=>{if(dep[m.memberId])dep[m.memberId].meals+=+m.count;totalMeals+=+m.count;});
+  data.bazar.filter(b=>inMonth(b.date)).forEach(b=>{b.items.forEach(i=>totalBazar+=+i.total||0);totalCredit+=+b.credit||0;});
+  data.fines.filter(f=>inMonth(f.date)).forEach(f=>{if(dep[f.memberId])dep[f.memberId].fines+=+f.amount;totalFines+=+f.amount;});
+  const rate=totalMeals>0?totalBazar/totalMeals:0;
+  Object.values(dep).forEach(v=>{v.cost=v.meals*rate+v.fines;v.balance=v.deposit-v.cost;});
+  return{dep,totalDep,totalBazar,totalMeals,totalCredit,totalFines,rate};
+}
+
+function render(){
+  const c=compute();
+  $('stDeposit').textContent=tk(c.totalDep);
+  $('stBazar').textContent=tk(c.totalBazar);
+  $('stMeals').textContent=bn(c.totalMeals);
+  $('stRate').textContent=tk(c.rate);
+  $('stCredit').textContent=tk(c.totalCredit);
+  $('stFines').textContent=tk(c.totalFines);
+  $('summaryNote').textContent=data.members.length===0?'এখনো কোনো তথ্য যোগ করা হয়নি। Admin লগইন করে Add বাটনে তথ্য যোগ করুন।':('মিল রেট = মোট বাজার ÷ মোট মিল = '+tk(c.totalBazar)+' ÷ '+bn(c.totalMeals)+' = '+tk(c.rate));
+  // Settlement
+  const rows=Object.values(c.dep);
+  $('settlementBody').innerHTML=rows.length?rows.map(v=>'<tr><td>'+esc(v.name)+'</td><td>'+tk(v.deposit)+'</td><td>'+(v.dates.map(esc).join(', ')||'—')+'</td><td>'+bn(v.meals)+'</td><td>'+tk(v.cost)+'</td><td>'+tk(v.fines)+'</td><td class="'+(v.balance>=0?'pos':'neg')+'">'+(v.balance>=0?'পাবে '+tk(v.balance):'দেবে '+tk(-v.balance))+'</td></tr>').join(''):'<tr><td colspan="7">কোনো সদস্য নেই।</td></tr>';
+  // Public bazar list
+  const bz=data.bazar.filter(b=>inMonth(b.date)).sort((a,b)=>b.date.localeCompare(a.date));
+  $('bazarList').innerHTML=bz.length?bz.map(b=>'<div style="border-bottom:1px solid #eee;padding:8px 0"><b>'+esc(b.date)+'</b> — '+esc(memberName(b.by)||'—')+' <span class="badge">মোট '+tk(b.items.reduce((s,i)=>s+(+i.total||0),0))+'</span>'+(b.credit?(' <span class="badge">বাকি '+tk(b.credit)+'</span>'):'')+'<br>'+b.items.map(i=>esc(i.name)+' — '+bn(i.qty)+' '+esc(i.unit)+' × '+tk(i.price)+' = <b>'+tk(i.total)+'</b>').join('<br>')+(b.note?'<br><span class="muted">'+esc(b.note)+'</span>':'')+'</div>').join(''):'<p>এই মাসে কোনো বাজার নেই।</p>';
+  // Admin lists
+  $('memberList').innerHTML=data.members.map(m=>'<div>'+esc(m.name)+' <button class="btn-red btn-small" onclick="delMember(\''+m.id+'\')">মুছুন</button></div>').join('')||'<p class="muted">কোনো সদস্য নেই।</p>';
+  $('depositList').innerHTML=data.deposits.filter(d=>inMonth(d.date)).map(d=>'<div>'+esc(memberName(d.memberId))+' — '+tk(d.amount)+' — '+esc(d.date)+' <button class="btn-red btn-small" onclick="delItem(\'deposits\',\''+d.id+'\')">মুছুন</button></div>').join('')||'<p class="muted">এই মাসে কোনো জমা নেই।</p>';
+  $('mealList').innerHTML=data.meals.filter(m=>inMonth(m.date)).map(m=>'<div>'+esc(memberName(m.memberId))+' — '+bn(m.count)+' মিল — '+esc(m.date)+' <button class="btn-red btn-small" onclick="delItem(\'meals\',\''+m.id+'\')">মুছুন</button></div>').join('')||'<p class="muted">এই মাসে কোনো মিল নেই।</p>';
+  $('fineList').innerHTML=data.fines.filter(f=>inMonth(f.date)).map(f=>'<div>'+esc(memberName(f.memberId))+' — '+tk(f.amount)+' — '+esc(f.date)+(f.reason?' ('+esc(f.reason)+')':'')+' <button class="btn-red btn-small" onclick="delItem(\'fines\',\''+f.id+'\')">মুছুন</button></div>').join('')||'<p class="muted">এই মাসে কোনো জরিমানা নেই।</p>';
+  $('bazarAdminList').innerHTML=bz.map(b=>'<div style="border-bottom:1px solid #eee;padding:8px 0"><b>'+esc(b.date)+'</b> — মোট '+tk(b.items.reduce((s,i)=>s+(+i.total||0),0))+' <button class="btn-red btn-small" onclick="delItem(\'bazar\',\''+b.id+'\')">মুছুন</button><br>'+b.items.map(i=>esc(i.name)+' — '+bn(i.qty)+' '+esc(i.unit)+' × '+tk(i.price)+' = '+tk(i.total)).join('<br>')+(b.receipt?'<br><img class="receipt-thumb" src="'+b.receipt+'" alt="রিসিট">':'')+'</div>').join('')||'<p class="muted">এই মাসে কোনো বাজার নেই।</p>';
+  // Selects
+  const opts=data.members.map(m=>'<option value="'+m.id+'">'+esc(m.name)+'</option>').join('');
+  ['depMember','mealMember','fineMember','bzBy'].forEach(id=>{$(id).innerHTML=opts;});
+  $('newUser').value=data.settings.user;
+  $('loginBtn').classList.toggle('hidden',isAdmin);
+  $('logoutBtn').classList.toggle('hidden',!isAdmin);
+  $('adminPanel').classList.toggle('hidden',!isAdmin);
+}
+function memberName(id){const m=data.members.find(x=>x.id===id);return m?m.name:'(মোছা সদস্য)';}
+window.delMember=function(id){if(!confirm('সদস্য মুছবেন? তার জমা/মিল/জরিমানাও মুছে যাবে।'))return;data.members=data.members.filter(m=>m.id!==id);data.deposits=data.deposits.filter(d=>d.memberId!==id);data.meals=data.meals.filter(m=>m.memberId!==id);data.fines=data.fines.filter(f=>f.memberId!==id);save();render();};
+window.delItem=function(kind,id){if(!confirm('মুছবেন?'))return;data[kind]=data[kind].filter(x=>x.id!==id);save();render();};
+
+// Tabs
+document.querySelectorAll('#publicTabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#publicTabs button').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('.tabpage').forEach(p=>p.classList.add('hidden'));$('tab-'+b.dataset.tab).classList.remove('hidden');});
+document.querySelectorAll('#adminTabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#adminTabs button').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('.atabpage').forEach(p=>p.classList.add('hidden'));$('atab-'+b.dataset.atab).classList.remove('hidden');});
+
+// Bazar item rows
+function bazarRow(){
+  const div=document.createElement('div');div.className='bazar-item';
+  div.innerHTML='<input list="bazarProducts" class="bz-name full" placeholder="পণ্যের নাম লিখুন (যেমন: আলু)" required><input type="number" class="bz-price" min="0" step="0.01" placeholder="দাম" required><input type="number" class="bz-qty" min="0" step="0.01" placeholder="কেজি/পরিমাণ" required><select class="bz-unit"><option>কেজি</option><option>পিস</option><option>লিটার</option><option>প্যাকেট</option><option>আঁটি</option></select><span class="bz-total muted">৳০</span><button type="button" class="btn-red btn-small bz-del">✕</button>';
+  const calc=()=>{const p=+div.querySelector('.bz-price').value||0,q=+div.querySelector('.bz-qty').value||0;div.querySelector('.bz-total').textContent=tk(p*q);};
+  div.querySelectorAll('input').forEach(i=>i.addEventListener('input',calc));
+  div.querySelector('.bz-del').onclick=()=>{if(document.querySelectorAll('.bazar-item').length>1)div.remove();};
+  return div;
+}
+function resetBazarRows(){$('bazarItems').innerHTML='';$('bazarItems').appendChild(bazarRow());$('bazarItems').appendChild(bazarRow());}
+$('addBazarRow').onclick=()=>$('bazarItems').appendChild(bazarRow());
+
+// Forms
+$('memberForm').onsubmit=e=>{e.preventDefault();const n=$('memberName').value.trim();if(!n)return;data.members.push({id:uid(),name:n});$('memberName').value='';save();render();};
+$('depositForm').onsubmit=e=>{e.preventDefault();data.deposits.push({id:uid(),memberId:$('depMember').value,amount:+$('depAmount').value,date:$('depDate').value});$('depAmount').value='';save();render();};
+$('mealForm').onsubmit=e=>{e.preventDefault();const mid=$('mealMember').value,d=$('mealDate').value,c=+ $('mealCount').value;const ex=data.meals.find(m=>m.memberId===mid&&m.date===d);if(ex)ex.count=+ex.count+c;else data.meals.push({id:uid(),memberId:mid,date:d,count:c});save();render();};
+$('fineForm').onsubmit=e=>{e.preventDefault();data.fines.push({id:uid(),memberId:$('fineMember').value,amount:+$('fineAmount').value,date:$('fineDate').value,reason:$('fineReason').value.trim()});$('fineAmount').value='';$('fineReason').value='';save();render();};
+$('bazarForm').onsubmit=e=>{
+  e.preventDefault();
+  const items=[...document.querySelectorAll('.bazar-item')].map(r=>{const name=r.querySelector('.bz-name').value.trim(),price=+r.querySelector('.bz-price').value||0,qty=+r.querySelector('.bz-qty').value||0,unit=r.querySelector('.bz-unit').value;return{name,price,qty,unit,total:Math.round(price*qty*100)/100};}).filter(i=>i.name&&i.qty>0);
+  if(!items.length){alert('অন্তত একটি সদাই যোগ করুন।');return;}
+  const file=$('bzReceipt').files[0];
+  const done=receipt=>{data.bazar.push({id:uid(),date:$('bzDate').value,by:$('bzBy').value,items,credit:+$('bzCredit').value||0,note:$('bzNote').value.trim(),receipt:receipt||null});$('bzCredit').value=0;$('bzNote').value='';$('bzReceipt').value='';resetBazarRows();save();render();alert('বাজার যোগ হয়েছে।');};
+  if(file){const r=new FileReader();r.onload=()=>done(r.result);r.readAsDataURL(file);}else done(null);
+};
+$('passForm').onsubmit=e=>{e.preventDefault();data.settings.user=$('newUser').value.trim();data.settings.pass=$('newPass').value;save();alert('Admin লগইন তথ্য বদলে গেছে।');$('newPass').value='';};
+
+// Login
+$('loginBtn').onclick=()=>{$('loginModal').classList.remove('hidden');$('loginErr').textContent='';};
+$('loginCancel').onclick=()=>$('loginModal').classList.add('hidden');
+$('loginForm').onsubmit=e=>{e.preventDefault();if($('loginUser').value.trim()===data.settings.user&&$('loginPass').value===data.settings.pass){isAdmin=true;sessionStorage.setItem('bomm_admin','1');$('loginModal').classList.add('hidden');save();render();}else $('loginErr').textContent='ইউজারনেম বা পাসওয়ার্ড মিলছে না।';};
+$('logoutBtn').onclick=()=>{isAdmin=false;sessionStorage.removeItem('bomm_admin');render();};
+
+// Export: CSV (Excel), PDF (print), JSON backup
+$('btnCsv').onclick=()=>{
+  const c=compute();let rows=[['Bangladeshi Open Mess Manager — মাস',$('monthPicker').value],[],['নাম','জমা','মিল','খরচ','জরিমানা','পাবে / দেবে (ধনাত্মক=পাবে)']];
+  Object.values(c.dep).forEach(v=>rows.push([v.name,v.deposit,v.meals,Math.round(v.cost*100)/100,v.fines,Math.round(v.balance*100)/100]));
+  rows.push([],['মোট জমা',c.totalDep],['মোট বাজার',c.totalBazar],['মোট মিল',c.totalMeals],['মিল রেট',Math.round(c.rate*100)/100],['দোকান বাকি',c.totalCredit],['মোট জরিমানা',c.totalFines]);
+  rows.push([],['বাজার'],['তারিখ','পণ্য','পরিমাণ','একক','দাম','মোট']);
+  data.bazar.filter(b=>inMonth(b.date)).forEach(b=>b.items.forEach(i=>rows.push([b.date,i.name,i.qty,i.unit,i.price,i.total])));
+  const csv='\uFEFF'+rows.map(r=>r.map(x=>'"'+String(x==null?'':x).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='mess-hisab-'+$('monthPicker').value+'.csv';a.click();
+};
+$('btnPdf').onclick=()=>{
+  const c=compute();
+  $('printReport').innerHTML='<h1 style="text-align:center">Bangladeshi Open Mess Manager</h1><p style="text-align:center">মাস: '+esc($('monthPicker').value)+'</p><p>মোট জমা: '+tk(c.totalDep)+' | মোট বাজার: '+tk(c.totalBazar)+' | মোট মিল: '+bn(c.totalMeals)+' | মিল রেট: '+tk(c.rate)+' | দোকান বাকি: '+tk(c.totalCredit)+' | জরিমানা: '+tk(c.totalFines)+'</p><table border="1" cellspacing="0" cellpadding="6" style="width:100%;border-collapse:collapse"><tr><th>নাম</th><th>জমা</th><th>মিল</th><th>খরচ</th><th>পাবে / দেবে</th></tr>'+Object.values(c.dep).map(v=>'<tr><td>'+esc(v.name)+'</td><td>'+tk(v.deposit)+'</td><td>'+bn(v.meals)+'</td><td>'+tk(v.cost)+'</td><td>'+(v.balance>=0?'পাবে '+tk(v.balance):'দেবে '+tk(-v.balance))+'</td></tr>').join('')+'</table>';
+  window.print();
+};
+$('btnBackup').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='mess-manager-backup.json';a.click();};
+$('importFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.members||!d.deposits)throw 0;if(!confirm('বর্তমান সব ডেটা ব্যাকআপের ডেটা দিয়ে বদলে যাবে। নিশ্চিত?'))return;data=d;save();render();alert('ব্যাকআপ ফিরিয়ে আনা হয়েছে।');}catch(_){alert('ব্যাকআপ ফাইলটি সঠিক নয়।');}};r.readAsText(f);};
+
+// PWA install
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;$('installHint').classList.remove('hidden');});
+$('installBtn').onclick=async()=>{if(deferredPrompt){deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;}else $('installHint').classList.remove('hidden');};
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
+
+// Init
+$('monthPicker').value=monthStr();
+$('depDate').value=todayStr();$('mealDate').value=todayStr();$('bzDate').value=todayStr();$('fineDate').value=todayStr();
+$('bazarProducts').innerHTML=PRODUCTS.map(p=>'<option value="'+p[0]+'">').join('');
+$('monthPicker').onchange=render;
+resetBazarRows();
+render();
+</script>
+</body>
+</html>
