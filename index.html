@@ -190,7 +190,7 @@ footer{text-align:center;color:#6b7280;font-size:13px;padding:20px}
           <div class="row"><div><label>নতুন ইউজারনেম</label><input id="newUser" required></div><div><label>নতুন পাসওয়ার্ড</label><input id="newPass" type="password" required></div></div>
           <br><button class="btn-green">পাসওয়ার্ড বদলান</button>
         </form>
-        <p class="muted" style="margin-top:10px">ডিফল্ট লগইন: ইউজারনেম <b>manager</b>, পাসওয়ার্ড <b>mess1234</b> — প্রথম লগইনের পর অবশ্যই বদলে নিন।</p>
+        <p class="muted" style="margin-top:10px">ডিফল্ট লগইন: ইউজারনেম <b>wkazisan</b>, পাসওয়ার্ড <b>wkazisan</b> — প্রথম লগইনের পর অবশ্যই বদলে নিন।</p>
       </div>
     </div>
   </section>
@@ -240,10 +240,10 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const todayStr=()=>new Date().toISOString().slice(0,10);
 const monthStr=()=>new Date().toISOString().slice(0,7);
 
-function emptyData(){return{members:[],deposits:[],meals:[],bazar:[],fines:[],settings:{user:'manager',pass:'mess1234'}}}
+function emptyData(){return{members:[],deposits:[],meals:[],bazar:[],fines:[],settings:{user:'wkazisan',pass:'wkazisan'}}}
 let data;
 try{data=JSON.parse(localStorage.getItem(LS_KEY))||emptyData();}catch(e){data=emptyData();}
-if(!data.settings)data.settings={user:'manager',pass:'mess1234'};
+if(!data.settings)data.settings={user:'wkazisan',pass:'wkazisan'};
 let isAdmin=sessionStorage.getItem('bomm_admin')==='1';
 function save(){localStorage.setItem(LS_KEY,JSON.stringify(data));}
 function inMonth(d){return (d||'').slice(0,7)===$('monthPicker').value;}
