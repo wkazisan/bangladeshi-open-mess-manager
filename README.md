@@ -21,16 +21,22 @@
 
 ## Admin Login
 
-- ডিফল্ট ইউজারনেম: `manager`
-- ডিফল্ট পাসওয়ার্ড: `mess1234`
+- ডিফল্ট ইউজারনেম: `wkazisan`
+- ডিফল্ট পাসওয়ার্ড: `wkazisan`
 - ⚠️ প্রথম লগইনের পর **Settings → Admin পাসওয়ার্ড বদলান** থেকে অবশ্যই বদলে নিন।
+
+## ☁️ ক্লাউড ব্যাকআপ (নিজের Firebase সার্ভার)
+
+- ডিফল্টভাবে সব ডেটা শুধু আপনার ব্রাউজারে (localStorage) থাকে — ব্রাউজারের সাইট ডেটা মুছলে সব ডেটা চিরতরে মুছে যায়।
+- ক্লাউডে রাখতে চাইলে প্রত্যেকে নিজের ফ্রি Firebase প্রজেক্ট যোগ করতে পারে — দেখুন [CLOUD-SETUP-BANGLA.md](CLOUD-SETUP-BANGLA.md) (ফ্রি Firebase প্রজেক্ট বানানো, asia-south1-এ Firestore, রুলস বসানো, Web অ্যাপ রেজিস্টার, তারপর অ্যাপের Settings → ☁️ ক্লাউড ব্যাকআপ-এ কনফিগ বসানো)।
+- কনফিগ শুধু অ্যাপের Settings-এ বসে — এটা কখনো রিপোতে কমিট করবেন না, কাউকে শেয়ার করবেন না।
 
 ## নিজে Host করবেন যেভাবে (Deploy your own)
 
 1. এই রিপো Fork করুন
 2. আপনার Fork-এ যান: **Settings → Pages → Branch: `main` → Save**
 3. কিছুক্ষণ পর আপনার লিংক চালু হবে: `https://<আপনার-ইউজারনেম>.github.io/bangladeshi-open-mess-manager/`
-4. প্রত্যেকের ডেটা তার নিজের ব্রাউজারে (localStorage) থাকে — একজনের ডেটা আরেকজন দেখতে বা ডাউনলোড করতে পারে না।
+4. ডিফল্টভাবে প্রত্যেকের ডেটা তার নিজের ব্রাউজারে (localStorage) থাকে — একজনের ডেটা আরেকজন দেখতে বা ডাউনলোড করতে পারে না। ক্লাউডে রাখতে চাইলে নিজের ফ্রি Firebase সার্ভার যোগ করুন — দেখুন [CLOUD-SETUP-BANGLA.md](CLOUD-SETUP-BANGLA.md)।
 
 ## Contribute করুন
 
@@ -55,6 +61,8 @@ MIT — দেখুন [LICENSE](LICENSE)
 
 ## Default admin login
 
-- Username: `manager`
-- Password: `mess1234`
+- Username: `wkazisan`
+- Password: `wkazisan`
 - ⚠️ Change it after first login from **Settings**.
+
+Cloud backup: by default data lives only in the browser (localStorage) — add your own free Firebase server, see [CLOUD-SETUP-BANGLA.md](CLOUD-SETUP-BANGLA.md) (Bangla guide); the config goes in the app's Settings and is never committed to the repo.
