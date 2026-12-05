@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- BOMM v2.1 — custom bazar autocomplete, room numbers, deposit methods -->
+<!-- BOMM v2.3 — Firebase cloud sync + backup warning banner + dated backup + stricter import -->
 <html lang="bn">
 <head>
 <meta charset="UTF-8">
@@ -73,6 +73,12 @@ footer{text-align:center;color:#6b7280;font-size:13px;padding:20px}
 .sugg button:active{background:#dcfce7}
 .sugg .unit{color:#6b7280;font-size:13px}
 .list-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #eee}
+.backup-warn{background:#fef3c7;border:2px solid #f59e0b;border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:15px}
+.backup-warn b{color:#92400e}
+.backup-warn button{margin-top:8px}
+.backup-ok{background:#dcfce7;border:2px solid #15803d;border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:15px}
+.backup-ok b{color:#14532d}
+.backup-ok button{margin-top:8px}
 .list-row .who{font-weight:600}
 .list-row .spacer{flex:1}
 .room-tag{color:#166534;font-weight:600}
@@ -137,6 +143,10 @@ footer{text-align:center;color:#6b7280;font-size:13px;padding:20px}
   <section id="adminPanel" class="hidden">
     <div class="card">
       <h2>🛠️ Admin CRM — নিয়ন্ত্রণ প্যানেল</h2>
+      <div class="backup-warn" id="backupWarn">
+        <span id="warnText">⚠️ <b>সতর্কতা:</b> সব ডেটা শুধু এই ব্রাউজারে (ফোনে/কম্পিউটারে) জমা থাকে — কোনো সার্ভারে নয়। ব্রাউজারের ক্যাশ বা সাইট ডেটা মুছলে সব ডেটা চিরতরে মুছে যাবে! তাই নিয়মিত ব্যাকআপ নিন, অথবা Settings থেকে ক্লাউড ব্যাকআপ (Firebase) চালু করুন।</span>
+        <br><button class="btn-green" id="btnBackupTop" type="button">💾 এখনই ব্যাকআপ নিন</button>
+      </div>
       <div class="quick-actions no-print">
         <button class="btn-green" data-goto="members">➕ সদস্য</button>
         <button class="btn-green" data-goto="deposits">💰 জমা</button>
@@ -218,6 +228,16 @@ footer{text-align:center;color:#6b7280;font-size:13px;padding:20px}
           <button class="btn-outline" id="btnBackup">💾 ব্যাকআপ (JSON) ডাউনলোড</button>
           <label class="btn-outline" style="display:inline-block;cursor:pointer">📥 ব্যাকআপ থেকে ফিরিয়ে আনুন <input type="file" id="importFile" accept=".json" class="hidden"></label>
         </p>
+        <h3 style="margin-top:16px">☁️ ক্লাউড ব্যাকআপ (Firebase)</h3>
+        <p class="muted">Firebase চালু করলে ক্যাশ/সাইট ডেটা মুছলেও ডেটা হারাবে না — ডেটা অনলাইনে জমা থাকবে, অন্য ফোন/কম্পিউটারেও দেখা যাবে। সেটআপ গাইড: GitHub-এ <b>CLOUD-SETUP-BANGLA.md</b> দেখুন (ফ্রি, ~৫ মিনিট)।</p>
+        <p id="cloudStatusText" class="muted">ক্লাউড সেটআপ হয়নি — ডেটা শুধু এই ব্রাউজারেই আছে।</p>
+        <label>Firebase কনফিগ (JSON)</label>
+        <textarea id="fbConfigText" rows="4" style="width:100%;padding:12px;border:1px solid #b7d9c2;border-radius:8px;font-family:inherit;font-size:14px" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","storageBucket":"...","messagingSenderId":"...","appId":"..."}'></textarea>
+        <p style="margin-top:8px">
+          <button class="btn-green" id="btnFbSave" type="button">💾 কনফিগ সংরক্ষণ করুন</button>
+          <button class="btn-outline" id="btnFbTest" type="button">🔗 সংযোগ পরীক্ষা করুন</button>
+          <button class="btn-outline" id="btnFbClear" type="button">ক্লাউড বন্ধ করুন</button>
+        </p>
         <h3 style="margin-top:16px">Admin পাসওয়ার্ড বদলান</h3>
         <form id="passForm">
           <div class="row"><div><label>নতুন ইউজারনেম</label><input id="newUser" required></div><div><label>নতুন পাসওয়ার্ড</label><input id="newPass" type="password" required></div></div>
@@ -231,7 +251,7 @@ footer{text-align:center;color:#6b7280;font-size:13px;padding:20px}
   <div id="printReport"></div>
 </main>
 <footer>
-  Bangladeshi Open Mess Manager — ওপেন সোর্স (MIT License) • সংস্করণ ২.১ •
+  Bangladeshi Open Mess Manager — ওপেন সোর্স (MIT License) • সংস্করণ ২.৩ •
   <a href="https://github.com/wkazisan/bangladeshi-open-mess-manager">GitHub-এ দেখুন ও Contribute করুন</a>
 </footer>
 
@@ -251,7 +271,7 @@ footer{text-align:center;color:#6b7280;font-size:13px;padding:20px}
 
 <script>
 "use strict";
-const BOMM_VERSION='2.1';
+const BOMM_VERSION='2.3';
 const LS_KEY='bomm_data_v1';
 const PRODUCTS=[
 ["চাল","কেজি"],["আটা","কেজি"],["ময়দা","কেজি"],["সুজি","কেজি"],
@@ -279,7 +299,106 @@ try{data=JSON.parse(localStorage.getItem(LS_KEY))||emptyData();}catch(e){data=em
 if(!data.settings)data.settings={user:'wkazisan',pass:'wkazisan'};
 data.members.forEach(m=>{if(m.room==null)m.room='';});
 let isAdmin=sessionStorage.getItem('bomm_admin')==='1';
-function save(){localStorage.setItem(LS_KEY,JSON.stringify(data));}
+function saveLocal(){localStorage.setItem(LS_KEY,JSON.stringify(data));}
+function save(){saveLocal();scheduleCloudSave();}
+
+/* ===== Firebase cloud sync (optional) =====
+   Cloud storage lives in YOUR OWN free Firebase project — the app never
+   creates it by itself. Setup guide (Bangla): CLOUD-SETUP-BANGLA.md
+   You can paste your Firebase web-app config in EITHER of these places:
+   (a) here, as FIREBASE_CONFIG below, or (b) in Settings > ক্লাউড ব্যাকআপ.
+   Example: const FIREBASE_CONFIG = {apiKey:"...", authDomain:"...",
+     projectId:"...", storageBucket:"...", messagingSenderId:"...", appId:"..."};
+   Leave as null to use localStorage only — the app works fully offline.
+   NOTE: admin password (settings) and receipt photos are NEVER sent to
+   the cloud; only members/deposits/meals/bazar/fines are synced. */
+const FIREBASE_CONFIG=null;
+const FB_CONFIG_KEY='bomm_fb_config';
+const FB_META_KEY='bomm_sync_meta';
+let fbReady=false,fbDb=null,fbSaveTimer=null,cloudStatus='off';
+
+function getFbConfig(){
+  if(FIREBASE_CONFIG)return FIREBASE_CONFIG;
+  try{const s=localStorage.getItem(FB_CONFIG_KEY);return s?JSON.parse(s):null;}catch(e){return null;}
+}
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('load failed: '+src));document.head.appendChild(s);});}
+function setCloudStatus(s){
+  cloudStatus=s;
+  const st=$('cloudStatusText'),warn=$('backupWarn'),txt=$('warnText');
+  if(!st||!warn||!txt)return;
+  if(s==='online'){
+    st.textContent='☁️ ক্লাউড ব্যাকআপ চালু — ডেটা অনলাইনে জমা হচ্ছে।';
+    warn.className='backup-ok';
+    txt.innerHTML='☁️ <b>ক্লাউড ব্যাকআপ চালু আছে</b> — ডেটা অনলাইনে জমা হচ্ছে, ক্যাশ মুছলেও হারাবে না। তবুও মাঝে মাঝে ব্যাকআপ নেওয়া ভালো।';
+  }else if(s==='connecting'){
+    st.textContent='☁️ ক্লাউডে সংযোগ হচ্ছে…';
+    warn.className='backup-warn';
+    txt.innerHTML='☁️ ক্লাউডে সংযোগ হচ্ছে…';
+  }else if(s==='offline'||s==='error'){
+    st.textContent='⚠️ ক্লাউডে সংযোগ হচ্ছে না — ডেটা এখন শুধু এই ব্রাউজারেই আছে।';
+    warn.className='backup-warn';
+    txt.innerHTML='⚠️ <b>ক্লাউডে সংযোগ হচ্ছে না</b> — ডেটা এখন শুধু এই ব্রাউজারেই আছে। ইন্টারনেট ও কনফিগ যাচাই করুন, আর ব্যাকআপ নিন।';
+  }else{
+    st.textContent='ক্লাউড সেটআপ হয়নি — ডেটা শুধু এই ব্রাউজারেই আছে।';
+    warn.className='backup-warn';
+    txt.innerHTML='⚠️ <b>সতর্কতা:</b> সব ডেটা শুধু এই ব্রাউজারে (ফোনে/কম্পিউটারে) জমা থাকে — কোনো সার্ভারে নয়। ব্রাউজারের ক্যাশ বা সাইট ডেটা মুছলে সব ডেটা চিরতরে মুছে যাবে! তাই নিয়মিত ব্যাকআপ নিন, অথবা Settings থেকে ক্লাউড ব্যাকআপ (Firebase) চালু করুন।';
+  }
+}
+async function initFirebase(){
+  const cfg=getFbConfig();
+  if(!cfg||!cfg.apiKey||!cfg.projectId){setCloudStatus('off');return false;}
+  if(typeof firebase==='undefined'){
+    setCloudStatus('connecting');
+    try{
+      await loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js');
+      await loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js');
+    }catch(e){setCloudStatus('error');return false;}
+  }
+  try{
+    if(!firebase.apps.length)firebase.initializeApp(cfg);
+    fbDb=firebase.firestore();
+    fbReady=true;setCloudStatus('online');return true;
+  }catch(e){setCloudStatus('error');return false;}
+}
+function getMeta(){try{return JSON.parse(localStorage.getItem(FB_META_KEY))||{};}catch(e){return{};}}
+function setMeta(m){localStorage.setItem(FB_META_KEY,JSON.stringify(m));}
+function cloudCopy(){
+  const c=JSON.parse(JSON.stringify(data));
+  delete c.settings; // admin password never leaves the device
+  c.bazar.forEach(b=>{b.receipt=null;}); // receipt photos stay on the device only
+  return c;
+}
+async function pushToCloud(){
+  if(!fbReady)return false;
+  try{
+    const now=Date.now();
+    const payload=cloudCopy();payload.updatedAt=now;
+    await fbDb.collection('mess').doc('main').set(payload);
+    setMeta({updatedAt:now});setCloudStatus('online');return true;
+  }catch(e){setCloudStatus('offline');return false;}
+}
+async function syncFromCloud(){
+  if(!fbReady)return;
+  try{
+    const snap=await fbDb.collection('mess').doc('main').get();
+    if(!snap.exists){await pushToCloud();return;} // first time: upload local data
+    const cloud=snap.data();
+    const cloudAt=cloud.updatedAt||0,localAt=getMeta().updatedAt||0;
+    if(cloudAt>localAt){
+      const settings=data.settings; // keep the device's own admin login
+      data={members:cloud.members||[],deposits:cloud.deposits||[],meals:cloud.meals||[],bazar:cloud.bazar||[],fines:cloud.fines||[],settings};
+      data.members.forEach(m=>{if(m.room==null)m.room='';});
+      setMeta({updatedAt:cloudAt});saveLocal();render();setCloudStatus('online');
+    }else if(localAt>cloudAt){
+      await pushToCloud();
+    }
+  }catch(e){setCloudStatus('offline');}
+}
+function scheduleCloudSave(){
+  if(!fbReady)return;
+  clearTimeout(fbSaveTimer);
+  fbSaveTimer=setTimeout(()=>{pushToCloud();},600);
+}
 function inMonth(d){return (d||'').slice(0,7)===$('monthPicker').value;}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function memberLabel(id){const m=data.members.find(x=>x.id===id);if(!m)return'(মোছা সদস্য)';return m.name+(m.room?' (রুম '+m.room+')':'');}
@@ -418,8 +537,37 @@ $('btnPdf').onclick=()=>{
   $('printReport').innerHTML='<h1 style="text-align:center">Bangladeshi Open Mess Manager</h1><p style="text-align:center">মাস: '+esc($('monthPicker').value)+'</p><p>মোট জমা: '+tk(c.totalDep)+' | মোট বাজার: '+tk(c.totalBazar)+' | মোট মিল: '+bn(c.totalMeals)+' | মিল রেট: '+tk(c.rate)+' | দোকান বাকি: '+tk(c.totalCredit)+' | জরিমানা: '+tk(c.totalFines)+'</p><table border="1" cellspacing="0" cellpadding="6" style="width:100%;border-collapse:collapse"><tr><th>নাম</th><th>জমা</th><th>মিল</th><th>খরচ</th><th>পাবে / দেবে</th></tr>'+Object.values(c.dep).map(v=>'<tr><td>'+esc(v.name)+(v.room?' (রুম '+esc(v.room)+')':'')+'</td><td>'+tk(v.deposit)+'</td><td>'+bn(v.meals)+'</td><td>'+tk(v.cost)+'</td><td>'+(v.balance>=0?'পাবে '+tk(v.balance):'দেবে '+tk(-v.balance))+'</td></tr>').join('')+'</table>';
   window.print();
 };
-$('btnBackup').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='mess-manager-backup.json';a.click();};
-$('importFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.members||!d.deposits)throw 0;if(!confirm('বর্তমান সব ডেটা ব্যাকআপের ডেটা দিয়ে বদলে যাবে। নিশ্চিত?'))return;data=d;if(!data.settings)data.settings={user:'wkazisan',pass:'wkazisan'};data.members.forEach(m=>{if(m.room==null)m.room='';});save();render();alert('ব্যাকআপ ফিরিয়ে আনা হয়েছে।');}catch(_){alert('ব্যাকআপ ফাইলটি সঠিক নয়।');}};r.readAsText(f);};
+function exportBackup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='mess-manager-backup-'+todayStr()+'.json';a.click();}
+$('btnBackup').onclick=exportBackup;
+$('btnBackupTop').onclick=exportBackup;
+$('importFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);
+  const okArr=x=>Array.isArray(x);
+  if(!d||typeof d!=='object'||!okArr(d.members)||!okArr(d.deposits)||!okArr(d.meals)||!okArr(d.bazar)||!okArr(d.fines))throw 0;
+  if(!confirm('বর্তমান সব ডেটা ব্যাকআপের ডেটা দিয়ে বদলে যাবে। নিশ্চিত?'))return;
+  data=d;if(!data.settings)data.settings={user:'wkazisan',pass:'wkazisan'};
+  data.members.forEach(m=>{if(m.room==null)m.room='';});
+  save();render();alert('ব্যাকআপ ফিরিয়ে আনা হয়েছে।');}catch(_){alert('ব্যাকআপ ফাইলটি সঠিক নয়।');}e.target.value='';};r.readAsText(f);};
+
+$('btnFbSave').onclick=async()=>{
+  const raw=$('fbConfigText').value.trim();
+  if(!raw){alert('কনফিগ JSON পেস্ট করুন।');return;}
+  let cfg;try{cfg=JSON.parse(raw);}catch(e){alert('JSON সঠিক নয়।');return;}
+  if(!cfg.apiKey||!cfg.projectId){alert('কনফিগে apiKey ও projectId থাকতে হবে।');return;}
+  localStorage.setItem(FB_CONFIG_KEY,JSON.stringify(cfg));
+  const ok=await initFirebase();
+  if(ok){await syncFromCloud();alert('ক্লাউড সংযোগ হয়েছে।');}
+  else alert('ক্লাউড সংযোগ হয়নি। কনফিগ ও ইন্টারনেট যাচাই করুন।');
+};
+$('btnFbTest').onclick=async()=>{
+  const ok=await initFirebase();
+  if(!ok){alert('ক্লাউড সংযোগ হয়নি। কনফিগ ও ইন্টারনেট যাচাই করুন।');return;}
+  try{await fbDb.collection('mess').doc('main').get();alert('ক্লাউড সংযোগ ঠিক আছে।');}
+  catch(e){alert('ক্লাউড সংযোগ হয়নি: '+e.message);}
+};
+$('btnFbClear').onclick=()=>{
+  if(!confirm('ক্লাউড সংযোগ বন্ধ করবেন? ডেটা এই ব্রাউজারেই থাকবে।'))return;
+  localStorage.removeItem(FB_CONFIG_KEY);fbReady=false;fbDb=null;setCloudStatus('off');
+};
 
 // PWA install
 let deferredPrompt=null;
@@ -433,6 +581,10 @@ $('depDate').value=todayStr();$('mealDate').value=todayStr();$('bzDate').value=t
 $('monthPicker').onchange=render;
 resetBazarRows();
 render();
+// Cloud sync (optional; never blocks local use)
+(function(){const s=localStorage.getItem(FB_CONFIG_KEY);if(s)$('fbConfigText').value=s;})();
+initFirebase().then(ok=>{if(ok)syncFromCloud();});
+window.addEventListener('online',()=>{initFirebase().then(ok=>{if(ok)syncFromCloud();});});
 </script>
 </body>
 </html>
