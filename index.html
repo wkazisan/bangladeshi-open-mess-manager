@@ -1,264 +1,452 @@
 <!DOCTYPE html>
-<!-- BOMM v2.3 — Firebase cloud sync + backup warning banner + dated backup + stricter import -->
+<!-- BOMM v2.5 — desktop-first app shell: fixed sidebar + topbar + page-based navigation.
+     Research: Splitwise web (fixed left sidebar, top summary strip, 3-col desktop),
+     BDMess manager dashboard (sidebar menu, colour-coded stat cards, quick-action grid),
+     MessMate (role-based panels, per-page headers), messmanager.app (live summary hero).
+     Keeps v2.4: green palette, hero meal rate, stat cards, no meal cap, bazar-row fix.
+     System font stack only — no network fonts, fully offline. -->
 <html lang="bn">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Bangladeshi Open Mess Manager</title>
 <meta name="description" content="বাংলাদেশের মেসের মিল ও বাজারের হিসাব — ওপেন সোর্স, ফ্রি।">
-<meta name="theme-color" content="#15803d">
+<meta name="theme-color" content="#14532d">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Hind Siliguri',system-ui,sans-serif;background:#f0fdf4;color:#1a2e22;line-height:1.6;font-size:16px}
-header{background:#15803d;color:#fff;padding:18px 16px;text-align:center}
-header h1{font-size:24px}
-header p{opacity:.9;font-size:14px}
-.topbar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;padding:10px;background:#fff;border-bottom:1px solid #d1e7d6;position:sticky;top:0;z-index:10}
-.topbar select,.topbar input{padding:12px;border:1px solid #b7d9c2;border-radius:8px;font-family:inherit;font-size:15px;min-height:48px}
-button{font-family:inherit;cursor:pointer;border:none;border-radius:8px;padding:12px 16px;font-size:15px;font-weight:600;min-height:48px}
-.btn-green{background:#15803d;color:#fff}
-.btn-green:hover{background:#166534}
-.btn-outline{background:#fff;border:1px solid #15803d;color:#15803d}
-.btn-red{background:#dc2626;color:#fff}
-.btn-small{padding:8px 12px;font-size:13px;min-height:40px}
-main{max-width:960px;margin:0 auto;padding:16px}
-.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
-.tabs button{background:#e7f6ec;color:#14532d;padding:12px 14px}
-.tabs button.active{background:#15803d;color:#fff}
-.card{background:#fff;border:1px solid #d1e7d6;border-radius:12px;padding:16px;margin-bottom:16px}
-.card h2{font-size:19px;margin-bottom:10px;color:#14532d}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.stat{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:12px;text-align:center}
-.stat b{display:block;font-size:22px;color:#15803d}
-.stat span{font-size:13px;color:#4b5563}
+:root{
+  --green-950:#0c3a1f;--green-900:#14532d;--green-800:#166534;--green-700:#15803d;--green-600:#16a34a;
+  --green-100:#dcfce7;--green-50:#f0fdf4;
+  --bg:#f1f6f2;--card:#fff;--ink:#122b1c;--muted:#5c6f62;--line:#dfe9e1;--line-soft:#e6efe7;
+  --amber-bg:#fffbeb;--amber-line:#fbbf24;--amber-ink:#92400e;
+  --red:#dc2626;--red-bg:#fef2f2;
+  --radius:18px;
+  --shadow:0 1px 2px rgba(18,43,28,.05),0 8px 24px rgba(18,43,28,.06);
+  --shadow-sm:0 1px 3px rgba(18,43,28,.08);
+  --sidebar-w:264px;
+}
+body{font-family:'Hind Siliguri','Noto Sans Bengali','Noto Sans Bengali UI',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;font-size:16px}
+/* ===== App shell: sidebar + topbar + content (Splitwise-style 3-layer desktop) ===== */
+.app{display:flex;min-height:100vh}
+.sidebar{width:var(--sidebar-w);flex-shrink:0;background:linear-gradient(180deg,var(--green-950) 0%,var(--green-900) 55%,var(--green-800) 100%);color:#fff;display:flex;flex-direction:column;position:fixed;top:0;bottom:0;left:0;z-index:40;box-shadow:4px 0 24px rgba(18,43,28,.18)}
+.brand{display:flex;gap:12px;align-items:center;padding:20px 18px 16px;border-bottom:1px solid rgba(255,255,255,.14)}
+.brand-ic{width:48px;height:48px;border-radius:14px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0}
+.brand b{display:block;font-size:17px;line-height:1.25}
+.brand span{font-size:12px;opacity:.75}
+.nav{flex:1;overflow-y:auto;padding:12px 10px}
+.nav-label{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;opacity:.6;padding:14px 12px 6px;font-weight:700}
+.nav button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;color:#e7f5ea;padding:11px 12px;border-radius:12px;min-height:46px;box-shadow:none;font-size:15px}
+.nav button:hover{background:rgba(255,255,255,.1)}
+.nav button.active{background:var(--green-700);color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.nav button .ic{font-size:18px;width:24px;text-align:center;flex-shrink:0}
+body:not(.is-admin) .nav-admin{display:none!important}
+.side-foot{padding:14px;border-top:1px solid rgba(255,255,255,.14)}
+.side-foot button{width:100%}
+.side-foot .ver{text-align:center;font-size:12px;opacity:.65;margin-top:10px}
+.side-foot .ver a{color:#bbf7d0}
+.shell{flex:1;min-width:0;margin-left:var(--sidebar-w);display:flex;flex-direction:column}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:35}
+header{background:linear-gradient(135deg,var(--green-900) 0%,var(--green-800) 55%,var(--green-700) 100%);color:#fff;padding:24px 16px 22px;text-align:center}
+header h1{font-size:20px;font-weight:700;letter-spacing:.2px}
+header p{opacity:.88;font-size:14px;margin-top:2px}
+@media(min-width:1024px){header{display:none}}
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;padding:10px 20px;background:rgba(255,255,255,.94);border-bottom:1px solid var(--line-soft);box-shadow:0 2px 12px rgba(18,43,28,.05)}
+.menu-btn{display:none;background:var(--green-50);border:1.5px solid var(--green-700);color:var(--green-900);min-height:44px;padding:8px 12px;border-radius:10px;font-size:18px}
+.page-title h1{font-size:20px;color:var(--green-900);line-height:1.2}
+.page-title span{font-size:13px;color:var(--muted)}
+.top-spacer{flex:1}
+.cloud-chip{font-size:13px;font-weight:600;padding:8px 12px;border-radius:999px;white-space:nowrap}
+.cloud-chip.ok{background:var(--green-100);color:var(--green-800)}
+.cloud-chip.warn{background:#fef3c7;color:#92400e}
+.cloud-chip.off{background:#f1f5f9;color:#475569}
+.month-label{font-weight:600;color:var(--green-900);font-size:14px;white-space:nowrap}
+.topbar input[type=month]{padding:11px 12px;border:1.5px solid #c9dccd;border-radius:12px;font-family:inherit;font-size:15px;min-height:48px;background:#fbfdfb;max-width:160px}
+.topbar input[type=month]:focus{outline:none;border-color:var(--green-700);box-shadow:0 0 0 3px rgba(21,128,61,.15)}
+button{font-family:inherit;cursor:pointer;border:none;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:600;min-height:48px;transition:background .15s ease,transform .05s ease}
+button:active{transform:scale(.98)}
+.btn-green{background:var(--green-700);color:#fff;box-shadow:0 2px 8px rgba(21,128,61,.35)}
+.btn-green:hover{background:var(--green-800)}
+.btn-outline{background:#fff;border:1.5px solid var(--green-700);color:var(--green-700)}
+.btn-outline:hover{background:var(--green-50)}
+.btn-red{background:var(--red);color:#fff}
+.btn-red:hover{background:#b91c1c}
+.btn-small{padding:8px 12px;font-size:13px;min-height:40px;border-radius:10px;box-shadow:none}
+main{max-width:1120px;width:100%;margin:0 auto;padding:24px}
+section[id],.card{scroll-margin-top:70px}
+.card{background:var(--card);border:1px solid var(--line-soft);border-radius:var(--radius);padding:18px;margin-bottom:16px;box-shadow:var(--shadow)}
+.card h2{font-size:18px;margin-bottom:12px;color:var(--green-900);font-weight:700}
+.card h3{font-size:16px;color:var(--green-900);margin-bottom:8px}
+/* Page split: form card left, list card right on desktop (multi-layer depth) */
+.split{display:grid;grid-template-columns:380px minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:1100px){.split{grid-template-columns:1fr}}
+/* Hero: the live meal rate is the number everyone checks first */
+.hero-card{background:linear-gradient(135deg,var(--green-900) 0%,var(--green-800) 55%,var(--green-700) 100%);border:none;color:#fff}
+.hero-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.hero-eyebrow{font-size:13px;opacity:.85;font-weight:600}
+.hero-title{font-size:20px;font-weight:700;line-height:1.3;color:#fff}
+.hero-card h2{color:#fff}
+.hero-sub{font-size:13px;opacity:.75}
+.hero-rate{text-align:right;flex-shrink:0}
+.hero-rate b{display:block;font-size:44px;line-height:1.1;font-weight:700}
+.hero-rate span{font-size:13px;opacity:.85}
+.hero-note{color:#d1fae5;font-size:13px;margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.18)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stat{background:#fff;border:1px solid var(--line-soft);border-radius:16px;padding:16px 12px 14px;text-align:center;box-shadow:var(--shadow-sm);display:flex;flex-direction:column;align-items:center;gap:2px}
+.stat .ic{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:6px}
+.ic-green{background:var(--green-100)}
+.ic-amber{background:#fef3c7}
+.ic-sky{background:#e0f2fe}
+.ic-rose{background:#ffe4e6}
+.ic-violet{background:#ede9fe}
+.stat b{display:block;font-size:24px;color:var(--ink);line-height:1.25}
+.stat .lbl{font-size:13px;color:var(--muted)}
 table{width:100%;border-collapse:collapse;font-size:15px}
-th,td{border-bottom:1px solid #e5e7eb;padding:10px 6px;text-align:left;vertical-align:top}
-th{background:#f0fdf4;color:#14532d}
-.pos{color:#15803d;font-weight:700}
-.neg{color:#dc2626;font-weight:700}
-form label{display:block;margin:10px 0 4px;font-weight:600}
-form input,form select,form textarea{width:100%;padding:12px;border:1px solid #b7d9c2;border-radius:8px;font-family:inherit;font-size:16px;min-height:48px}
+th,td{border-bottom:1px solid #eef2ee;padding:10px 6px;text-align:left;vertical-align:top}
+th{background:var(--green-50);color:var(--green-900)}
+.pos{color:var(--green-700);font-weight:700}
+.neg{color:var(--red);font-weight:700}
+form label{display:block;margin:10px 0 4px;font-weight:600;font-size:14px;color:var(--green-900)}
+form input,form select,form textarea{width:100%;padding:12px;border:1.5px solid #c9dccd;border-radius:12px;font-family:inherit;font-size:16px;min-height:48px;background:#fbfdfb}
+form input:focus,form select:focus,form textarea:focus{outline:none;border-color:var(--green-700);box-shadow:0 0 0 3px rgba(21,128,61,.15)}
 form button[type=submit]{width:100%;margin-top:12px}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-@media(max-width:600px){.row{grid-template-columns:1fr}header h1{font-size:20px}}
+@media(max-width:600px){.row{grid-template-columns:1fr}.hero-rate b{font-size:36px}}
 .bazar-item{display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto auto;gap:6px;align-items:end;margin-bottom:8px}
 .bz-name-wrap{position:relative}
 .bz-name{width:100%}
 @media(max-width:600px){.bazar-item{grid-template-columns:1fr 1fr}.bz-name-wrap{grid-column:1/-1}}
-.muted{color:#6b7280;font-size:13px}
+.muted{color:var(--muted);font-size:13px}
 .hidden{display:none!important}
-.badge{display:inline-block;background:#dcfce7;color:#166534;padding:2px 8px;border-radius:20px;font-size:12px}
+.badge{display:inline-block;background:var(--green-100);color:var(--green-800);padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600}
 .receipt-thumb{max-width:120px;border-radius:8px;border:1px solid #ddd;margin-top:6px}
-#installHint{background:#fef9c3;border:1px solid #fde047;border-radius:10px;padding:10px 14px;margin-bottom:14px}
-footer{text-align:center;color:#6b7280;font-size:13px;padding:20px}
+#installHint{background:var(--amber-bg);border:1.5px solid #fde68a;border-radius:14px;padding:12px 14px;margin-bottom:14px}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:20px}
+footer a{color:var(--green-700);font-weight:600}
 #printReport{display:none}
 @media print{
   body{background:#fff}
-  header,.topbar,.tabs,#adminPanel,#installHint,footer,.no-print{display:none!important}
+  header,.topbar,.sidebar,.overlay,#installHint,footer,.no-print{display:none!important}
   #printReport{display:block!important}
+  .shell{margin-left:0}
   main{max-width:100%;padding:0}
 }
 /* Quick actions + custom autocomplete */
-.quick-actions{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.quick-actions{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 @media(max-width:600px){.quick-actions{grid-template-columns:repeat(2,1fr)}}
-.quick-actions button{min-height:54px;font-size:15px}
-.sugg{position:absolute;left:0;right:0;top:calc(100% + 2px);background:#fff;border:1px solid #b7d9c2;border-radius:10px;box-shadow:0 8px 20px rgba(0,0,0,.18);z-index:30;max-height:240px;overflow-y:auto}
-.sugg button{display:block;width:100%;text-align:left;background:#fff;color:#1a2e22;padding:12px 14px;border:none;border-bottom:1px solid #eef2ee;border-radius:0;font-weight:500;min-height:48px}
+.quick-actions button{min-height:60px;font-size:15px;background:#e8f5ea;color:var(--green-900);border:1px solid #cdeeda;box-shadow:none}
+.quick-actions button:hover{background:var(--green-100)}
+.sugg{position:absolute;left:0;right:0;top:calc(100% + 2px);background:#fff;border:1px solid #c9dccd;border-radius:14px;box-shadow:0 12px 28px rgba(18,43,28,.18);z-index:30;max-height:240px;overflow-y:auto}
+.sugg button{display:block;width:100%;text-align:left;background:#fff;color:var(--ink);padding:12px 14px;border:none;border-bottom:1px solid #eef2ee;border-radius:0;font-weight:500;min-height:48px;box-shadow:none}
 .sugg button:last-child{border-bottom:none}
-.sugg button:active{background:#dcfce7}
-.sugg .unit{color:#6b7280;font-size:13px}
-.list-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #eee}
-.backup-warn{background:#fef3c7;border:2px solid #f59e0b;border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:15px}
-.backup-warn b{color:#92400e}
+.sugg button:active{background:var(--green-100)}
+.sugg .unit{color:var(--muted);font-size:13px}
+.list-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid #eef2ee}
+.backup-warn{background:var(--amber-bg);border:1.5px solid var(--amber-line);border-radius:14px;padding:12px 14px;margin-bottom:14px;font-size:15px}
+.backup-warn b{color:var(--amber-ink)}
 .backup-warn button{margin-top:8px}
-.backup-ok{background:#dcfce7;border:2px solid #15803d;border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:15px}
-.backup-ok b{color:#14532d}
+.backup-ok{background:var(--green-50);border:1.5px solid var(--green-600);border-radius:14px;padding:12px 14px;margin-bottom:14px;font-size:15px}
+.backup-ok b{color:var(--green-900)}
 .backup-ok button{margin-top:8px}
-.list-row .who{font-weight:600}
+.list-row .who{font-weight:700}
 .list-row .spacer{flex:1}
-.room-tag{color:#166534;font-weight:600}
+.room-tag{color:var(--green-800);font-weight:600}
+/* Login modal */
+.login-card{width:340px;max-width:90vw;border-radius:20px;padding:24px}
+.login-ic{width:56px;height:56px;border-radius:50%;background:var(--green-100);display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 12px}
+.login-card h2{text-align:center;margin-bottom:4px}
+.login-card .muted{text-align:center;display:block;margin-bottom:6px}
+/* Reports export cards */
+.export-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.export-card{display:flex;flex-direction:column;gap:6px}
+.export-card p{font-size:14px;color:var(--muted);flex:1}
+.export-card button,.export-card label.btn-outline{width:100%;text-align:center}
+/* Mobile: sidebar becomes a slide-in drawer (hamburger) */
+@media(max-width:1023px){
+  .sidebar{transform:translateX(-105%);transition:transform .2s ease}
+  .sidebar.open{transform:none}
+  .shell{margin-left:0}
+  .menu-btn{display:block}
+  .page-title span{display:none}
+  .page-title h1{font-size:18px}
+  .cloud-chip{display:none}
+  main{padding:14px}
+}
+@media(max-width:600px){
+  #installBtn{display:none}
+  .topbar input[type=month]{max-width:140px}
+  .topbar{padding:10px 12px;gap:8px}
+}
 </style>
 </head>
 <body>
-<header>
-  <h1>🍲 Bangladeshi Open Mess Manager</h1>
-  <p>বাংলাদেশের মেসের মিল ও বাজারের হিসাব — ওপেন সোর্স</p>
-</header>
-<div class="topbar">
-  <label>মাস: <input type="month" id="monthPicker"></label>
-  <button class="btn-outline" id="installBtn" title="Chrome-এ Install করুন">📲 অ্যাপ হিসেবে Install করুন</button>
-  <button class="btn-green" id="loginBtn">🔐 Admin Login</button>
-  <button class="btn-red hidden" id="logoutBtn">Logout</button>
-</div>
-<main>
-  <div id="installHint" class="hidden">📲 <b>অ্যাপ হিসেবে ব্যবহার করুন:</b> Chrome-এর address bar-এর ডান পাশে Install আইকনে (🖥️⬇️) ক্লিক করুন, অথবা Chrome মেনু → <b>Install app</b> / <b>Add to Home screen</b> চাপুন।</div>
-
-  <div class="tabs" id="publicTabs">
-    <button class="active" data-tab="summary">📊 সারসংক্ষেপ</button>
-    <button data-tab="settlement">👥 সদস্য হিসাব</button>
-    <button data-tab="bazar">🛒 বাজার তালিকা</button>
-  </div>
-
-  <section id="tab-summary" class="tabpage">
-    <div class="card">
-      <h2>এই মাসের সারসংক্ষেপ</h2>
-      <div class="grid">
-        <div class="stat"><b id="stDeposit">৳০</b><span>মোট জমা</span></div>
-        <div class="stat"><b id="stBazar">৳০</b><span>মোট বাজার</span></div>
-        <div class="stat"><b id="stMeals">০</b><span>মোট মিল</span></div>
-        <div class="stat"><b id="stRate">৳০</b><span>মিল রেট</span></div>
-        <div class="stat"><b id="stCredit">৳০</b><span>দোকান বাকি</span></div>
-        <div class="stat"><b id="stFines">৳০</b><span>মোট জরিমানা</span></div>
-      </div>
-      <p class="muted" id="summaryNote" style="margin-top:10px"></p>
+<div class="app">
+  <div id="sideOverlay" class="overlay hidden"></div>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-ic">🍲</div>
+      <div><b>Mess Manager</b><span>বাংলাদেশি ওপেন মেস ম্যানেজার</span></div>
     </div>
-  </section>
-
-  <section id="tab-settlement" class="tabpage hidden">
-    <div class="card">
-      <h2>সদস্য হিসাব (Settlement)</h2>
-      <div style="overflow-x:auto">
-      <table>
-        <thead><tr><th>নাম</th><th>জমা</th><th>জমার তারিখ</th><th>মিল</th><th>খরচ</th><th>জরিমানা</th><th>পাবে / দেবে</th></tr></thead>
-        <tbody id="settlementBody"></tbody>
-      </table>
-      </div>
-      <p class="muted">খরচ = মিল × মিল রেট + জরিমানা &nbsp;|&nbsp; পাবে = জমা − খরচ (ধনাত্মক হলে ফেরত পাবে, ঋণাত্মক হলে দিতে হবে)</p>
+    <nav class="nav">
+      <p class="nav-label">সাধারণ</p>
+      <button data-page="dashboard" class="active"><span class="ic">📊</span>ড্যাশবোর্ড</button>
+      <button data-page="settlement"><span class="ic">👥</span>সদস্য হিসাব</button>
+      <button data-page="bazarList"><span class="ic">🛒</span>বাজার তালিকা</button>
+      <p class="nav-label nav-admin">অ্যাডমিন</p>
+      <button data-page="members" class="nav-admin"><span class="ic">➕</span>সদস্য</button>
+      <button data-page="deposits" class="nav-admin"><span class="ic">💰</span>জমা</button>
+      <button data-page="meals" class="nav-admin"><span class="ic">🍽️</span>মিল</button>
+      <button data-page="bazarAdd" class="nav-admin"><span class="ic">🛒</span>বাজার যোগ</button>
+      <button data-page="fines" class="nav-admin"><span class="ic">⚠️</span>জরিমানা</button>
+      <button data-page="reports" class="nav-admin"><span class="ic">📄</span>রিপোর্ট</button>
+      <button data-page="settings" class="nav-admin"><span class="ic">⚙️</span>সেটিংস</button>
+    </nav>
+    <div class="side-foot">
+      <button class="btn-green" id="loginBtn">🔐 Admin Login</button>
+      <button class="btn-red hidden" id="logoutBtn">Logout</button>
+      <p class="ver">সংস্করণ ২.৫ • <a href="https://github.com/wkazisan/bangladeshi-open-mess-manager">GitHub</a></p>
     </div>
-  </section>
-
-  <section id="tab-bazar" class="tabpage hidden">
-    <div class="card">
-      <h2>বাজার তালিকা</h2>
-      <div id="bazarList"></div>
+  </aside>
+  <div class="shell">
+    <header>
+      <h1>🍲 Bangladeshi Open Mess Manager</h1>
+      <p>বাংলাদেশের মেসের মিল ও বাজারের হিসাব — ওপেন সোর্স</p>
+    </header>
+    <div class="topbar">
+      <button id="menuBtn" class="menu-btn" type="button" aria-label="মেনু">☰</button>
+      <div class="page-title"><h1 id="pageTitle">ড্যাশবোর্ড</h1><span id="pageSub">এই মাসের সারসংক্ষেপ</span></div>
+      <div class="top-spacer"></div>
+      <span id="cloudChip" class="cloud-chip off">💾 শুধু ব্রাউজারে</span>
+      <label class="month-label">মাস: <input type="month" id="monthPicker"></label>
+      <button class="btn-outline" id="installBtn" title="Chrome-এ Install করুন">📲 Install</button>
     </div>
-  </section>
-
-  <!-- Admin CRM -->
-  <section id="adminPanel" class="hidden">
-    <div class="card">
-      <h2>🛠️ Admin CRM — নিয়ন্ত্রণ প্যানেল</h2>
-      <div class="backup-warn" id="backupWarn">
-        <span id="warnText">⚠️ <b>সতর্কতা:</b> সব ডেটা শুধু এই ব্রাউজারে (ফোনে/কম্পিউটারে) জমা থাকে — কোনো সার্ভারে নয়। ব্রাউজারের ক্যাশ বা সাইট ডেটা মুছলে সব ডেটা চিরতরে মুছে যাবে! তাই নিয়মিত ব্যাকআপ নিন, অথবা Settings থেকে ক্লাউড ব্যাকআপ (Firebase) চালু করুন।</span>
-        <br><button class="btn-green" id="btnBackupTop" type="button">💾 এখনই ব্যাকআপ নিন</button>
-      </div>
-      <div class="quick-actions no-print">
-        <button class="btn-green" data-goto="members">➕ সদস্য</button>
-        <button class="btn-green" data-goto="deposits">💰 জমা</button>
-        <button class="btn-green" data-goto="meals">🍽️ মিল</button>
-        <button class="btn-green" data-goto="bazarAdd">🛒 বাজার</button>
-      </div>
-      <div class="tabs" id="adminTabs">
-        <button class="active" data-atab="members">সদস্য</button>
-        <button data-atab="deposits">জমা</button>
-        <button data-atab="meals">মিল</button>
-        <button data-atab="bazarAdd">বাজার</button>
-        <button data-atab="fines">জরিমানা</button>
-        <button data-atab="settings">সেটিংস</button>
-      </div>
-
-      <div id="atab-members" class="atabpage">
-        <form id="memberForm">
-          <div class="row"><div><label>সদস্যের নাম</label><input id="memberName" placeholder="যেমন: করিম" required></div><div><label>রুম নং (ঐচ্ছিক)</label><input id="memberRoom" placeholder="যেমন: ৩০২" inputmode="numeric"></div></div>
-          <button class="btn-green" id="memberSubmitBtn" type="submit">➕ সদস্য যোগ করুন</button>
-        </form>
-        <div id="memberList" style="margin-top:12px"></div>
-      </div>
-
-      <div id="atab-deposits" class="atabpage hidden">
-        <form id="depositForm">
-          <div class="row"><div><label>সদস্য</label><select id="depMember"></select></div><div><label>তারিখ</label><input type="date" id="depDate" required></div></div>
-          <div class="row"><div><label>টাকার পরিমাণ</label><input type="number" id="depAmount" min="1" inputmode="decimal" placeholder="যেমন: 3000" required></div><div><label>মাধ্যম (কীভাবে দিলো)</label><select id="depMethod"><option value="cash">নগদ টাকা (Cash)</option><option value="bkash">বিকাশ</option><option value="nagad">নগদ (Nagad)</option><option value="rocket">রকেট</option><option value="bank">ব্যাংক</option></select></div></div>
-          <button class="btn-green" type="submit">➕ জমা যোগ করুন</button>
-        </form>
-        <h3 style="margin-top:16px">জমার তালিকা</h3>
-        <div style="overflow-x:auto">
-        <table>
-          <thead><tr><th>সদস্য</th><th>তারিখ</th><th>টাকা</th><th>মাধ্যম</th><th></th></tr></thead>
-          <tbody id="depositBody"></tbody>
-        </table>
+    <main>
+      <div id="installHint" class="hidden">📲 <b>অ্যাপ হিসেবে ব্যবহার করুন:</b> Chrome-এর address bar-এর ডান পাশে Install আইকনে (🖥️⬇️) ক্লিক করুন, অথবা Chrome মেনু → <b>Install app</b> / <b>Add to Home screen</b> চাপুন।</div>
+      <!-- ===== Page: Dashboard ===== -->
+      <section id="page-dashboard" class="page">
+        <div id="adminDashWrap" class="hidden">
+          <div class="backup-warn" id="backupWarn">
+            <span id="warnText">⚠️ <b>সতর্কতা:</b> সব ডেটা শুধু এই ব্রাউজারে (ফোনে/কম্পিউটারে) জমা থাকে — কোনো সার্ভারে নয়। ব্রাউজারের ক্যাশ বা সাইট ডেটা মুছলে সব ডেটা চিরতরে মুছে যাবে! তাই নিয়মিত ব্যাকআপ নিন, অথবা Settings থেকে ক্লাউড ব্যাকআপ (Firebase) চালু করুন।</span>
+            <br><button class="btn-green" id="btnBackupTop" type="button">💾 এখনই ব্যাকআপ নিন</button>
+          </div>
+          <div class="card">
+            <h2>⚡ দ্রুত অ্যাকশন</h2>
+            <div class="quick-actions no-print">
+              <button class="btn-green" data-goto="members">➕ সদস্য</button>
+              <button class="btn-green" data-goto="deposits">💰 জমা</button>
+              <button class="btn-green" data-goto="meals">🍽️ মিল</button>
+              <button class="btn-green" data-goto="bazarAdd">🛒 বাজার</button>
+            </div>
+          </div>
         </div>
-        <div id="depositList"></div>
-      </div>
+        <div class="card hero-card">
+          <div class="hero-top">
+            <div>
+              <p class="hero-eyebrow">এই মাসের সারসংক্ষেপ</p>
+              <h2 class="hero-title">মিল রেট</h2>
+              <p class="hero-sub">মোট বাজার ÷ মোট মিল</p>
+            </div>
+            <div class="hero-rate"><b id="stRate">৳০</b><span>প্রতি মিল</span></div>
+          </div>
+          <p class="hero-note" id="summaryNote"></p>
+        </div>
+        <div class="grid">
+          <div class="stat"><span class="ic ic-green">💰</span><b id="stDeposit">৳০</b><span class="lbl">মোট জমা</span></div>
+          <div class="stat"><span class="ic ic-amber">🛒</span><b id="stBazar">৳০</b><span class="lbl">মোট বাজার</span></div>
+          <div class="stat"><span class="ic ic-sky">🍽️</span><b id="stMeals">০</b><span class="lbl">মোট মিল</span></div>
+          <div class="stat"><span class="ic ic-rose">🏪</span><b id="stCredit">৳০</b><span class="lbl">দোকান বাকি</span></div>
+          <div class="stat"><span class="ic ic-violet">⚠️</span><b id="stFines">৳০</b><span class="lbl">মোট জরিমানা</span></div>
+        </div>
+      </section>
 
-      <div id="atab-meals" class="atabpage hidden">
-        <form id="mealForm">
-          <div class="row"><div><label>সদস্য</label><select id="mealMember"></select></div><div><label>তারিখ</label><input type="date" id="mealDate" required></div></div>
-          <label>মিল সংখ্যা (ওই দিনে)</label><input type="number" id="mealCount" min="0" max="3" step="0.5" value="1" inputmode="decimal" required>
-          <button class="btn-green" type="submit">➕ মিল যোগ করুন</button>
-        </form>
-        <p class="muted">একই সদস্যের একই তারিখে আবার যোগ করলে মিল সংখ্যা যোগ হবে।</p>
-        <div id="mealList" style="margin-top:12px"></div>
-      </div>
+      <!-- ===== Page: Settlement (public) ===== -->
+      <section id="page-settlement" class="page hidden">
+        <div class="card">
+          <h2>সদস্য হিসাব (Settlement)</h2>
+          <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>নাম</th><th>জমা</th><th>জমার তারিখ</th><th>মিল</th><th>খরচ</th><th>জরিমানা</th><th>পাবে / দেবে</th></tr></thead>
+            <tbody id="settlementBody"></tbody>
+          </table>
+          </div>
+          <p class="muted">খরচ = মিল × মিল রেট + জরিমানা &nbsp;|&nbsp; পাবে = জমা − খরচ (ধনাত্মক হলে ফেরত পাবে, ঋণাত্মক হলে দিতে হবে)</p>
+        </div>
+      </section>
 
-      <div id="atab-bazarAdd" class="atabpage hidden">
-        <form id="bazarForm">
-          <div class="row"><div><label>বাজারের তারিখ</label><input type="date" id="bzDate" required></div><div><label>কে বাজার করলো</label><select id="bzBy"></select></div></div>
-          <label>সদাই (প্রথম অক্ষর লিখলেই নাম আসবে)</label>
-          <div id="bazarItems"></div>
-          <button type="button" class="btn-outline" id="addBazarRow">➕ আরেকটি সদাই যোগ করুন</button>
-          <div class="row" style="margin-top:10px"><div><label>দোকান বাকি (টাকা)</label><input type="number" id="bzCredit" min="0" value="0" inputmode="decimal"></div><div><label>মন্তব্য</label><input id="bzNote" placeholder="ঐচ্ছিক"></div></div>
-          <label>রিসিটের ছবি (ঐচ্ছিক)</label><input type="file" id="bzReceipt" accept="image/*">
-          <button class="btn-green" type="submit">➕ বাজার যোগ করুন</button>
-        </form>
-        <div id="bazarAdminList" style="margin-top:12px"></div>
-      </div>
+      <!-- ===== Page: Bazar list (public) ===== -->
+      <section id="page-bazarList" class="page hidden">
+        <div class="card">
+          <h2>বাজার তালিকা</h2>
+          <div id="bazarList"></div>
+        </div>
+      </section>
 
-      <div id="atab-fines" class="atabpage hidden">
-        <form id="fineForm">
-          <div class="row"><div><label>সদস্য</label><select id="fineMember"></select></div><div><label>তারিখ</label><input type="date" id="fineDate" required></div></div>
-          <div class="row"><div><label>জরিমানা (টাকা)</label><input type="number" id="fineAmount" min="1" inputmode="decimal" required></div><div><label>কারণ</label><input id="fineReason" placeholder="যেমন: দেরিতে জমা"></div></div>
-          <button class="btn-green" type="submit">➕ জরিমানা যোগ করুন</button>
-        </form>
-        <div id="fineList" style="margin-top:12px"></div>
-      </div>
+      <!-- ===== Page: Members (admin) ===== -->
+      <section id="page-members" class="page hidden">
+        <div class="split">
+          <div class="card">
+            <h2>➕ সদস্য যোগ করুন</h2>
+            <form id="memberForm">
+              <div class="row"><div><label>সদস্যের নাম</label><input id="memberName" placeholder="যেমন: করিম" required></div><div><label>রুম নং (ঐচ্ছিক)</label><input id="memberRoom" placeholder="যেমন: ৩০২" inputmode="numeric"></div></div>
+              <button class="btn-green" id="memberSubmitBtn" type="submit">➕ সদস্য যোগ করুন</button>
+            </form>
+          </div>
+          <div class="card">
+            <h2>সদস্য তালিকা</h2>
+            <div id="memberList" style="margin-top:12px"></div>
+          </div>
+        </div>
+      </section>
 
-      <div id="atab-settings" class="atabpage hidden">
-        <h3>ডেটা</h3>
-        <p>
-          <button class="btn-green" id="btnPdf">📄 PDF রিপোর্ট</button>
-          <button class="btn-green" id="btnCsv">📊 Excel (CSV) ডাউনলোড</button>
-        </p>
-        <p style="margin-top:10px">
-          <button class="btn-outline" id="btnBackup">💾 ব্যাকআপ (JSON) ডাউনলোড</button>
-          <label class="btn-outline" style="display:inline-block;cursor:pointer">📥 ব্যাকআপ থেকে ফিরিয়ে আনুন <input type="file" id="importFile" accept=".json" class="hidden"></label>
-        </p>
-        <h3 style="margin-top:16px">☁️ ক্লাউড ব্যাকআপ (Firebase)</h3>
-        <p class="muted">Firebase চালু করলে ক্যাশ/সাইট ডেটা মুছলেও ডেটা হারাবে না — ডেটা অনলাইনে জমা থাকবে, অন্য ফোন/কম্পিউটারেও দেখা যাবে। সেটআপ গাইড: GitHub-এ <b>CLOUD-SETUP-BANGLA.md</b> দেখুন (ফ্রি, ~৫ মিনিট)।</p>
-        <p id="cloudStatusText" class="muted">ক্লাউড সেটআপ হয়নি — ডেটা শুধু এই ব্রাউজারেই আছে।</p>
-        <label>Firebase কনফিগ (JSON)</label>
-        <textarea id="fbConfigText" rows="4" style="width:100%;padding:12px;border:1px solid #b7d9c2;border-radius:8px;font-family:inherit;font-size:14px" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","storageBucket":"...","messagingSenderId":"...","appId":"..."}'></textarea>
-        <p style="margin-top:8px">
-          <button class="btn-green" id="btnFbSave" type="button">💾 কনফিগ সংরক্ষণ করুন</button>
-          <button class="btn-outline" id="btnFbTest" type="button">🔗 সংযোগ পরীক্ষা করুন</button>
-          <button class="btn-outline" id="btnFbClear" type="button">ক্লাউড বন্ধ করুন</button>
-        </p>
-        <h3 style="margin-top:16px">Admin পাসওয়ার্ড বদলান</h3>
-        <form id="passForm">
-          <div class="row"><div><label>নতুন ইউজারনেম</label><input id="newUser" required></div><div><label>নতুন পাসওয়ার্ড</label><input id="newPass" type="password" required></div></div>
-          <button class="btn-green" type="submit">পাসওয়ার্ড বদলান</button>
-        </form>
-        <p class="muted" style="margin-top:10px">ডিফল্ট লগইন: ইউজারনেম <b>wkazisan</b>, পাসওয়ার্ড <b>wkazisan</b> — প্রথম লগইনের পর অবশ্যই বদলে নিন।</p>
-      </div>
-    </div>
-  </section>
+      <!-- ===== Page: Deposits (admin) ===== -->
+      <section id="page-deposits" class="page hidden">
+        <div class="split">
+          <div class="card">
+            <h2>💰 জমা যোগ করুন</h2>
+            <form id="depositForm">
+              <div class="row"><div><label>সদস্য</label><select id="depMember"></select></div><div><label>তারিখ</label><input type="date" id="depDate" required></div></div>
+              <div class="row"><div><label>টাকার পরিমাণ</label><input type="number" id="depAmount" min="1" inputmode="decimal" placeholder="যেমন: 3000" required></div><div><label>মাধ্যম (কীভাবে দিলো)</label><select id="depMethod"><option value="cash">নগদ টাকা (Cash)</option><option value="bkash">বিকাশ</option><option value="nagad">নগদ (Nagad)</option><option value="rocket">রকেট</option><option value="bank">ব্যাংক</option></select></div></div>
+              <button class="btn-green" type="submit">➕ জমা যোগ করুন</button>
+            </form>
+          </div>
+          <div class="card">
+            <h2>জমার তালিকা</h2>
+            <div style="overflow-x:auto">
+            <table>
+              <thead><tr><th>সদস্য</th><th>তারিখ</th><th>টাকা</th><th>মাধ্যম</th><th></th></tr></thead>
+              <tbody id="depositBody"></tbody>
+            </table>
+            </div>
+            <div id="depositList"></div>
+          </div>
+        </div>
+      </section>
 
-  <div id="printReport"></div>
-</main>
-<footer>
-  Bangladeshi Open Mess Manager — ওপেন সোর্স (MIT License) • সংস্করণ ২.৩ •
-  <a href="https://github.com/wkazisan/bangladeshi-open-mess-manager">GitHub-এ দেখুন ও Contribute করুন</a>
-</footer>
+      <!-- ===== Page: Meals (admin) ===== -->
+      <section id="page-meals" class="page hidden">
+        <div class="split">
+          <div class="card">
+            <h2>🍽️ মিল যোগ করুন</h2>
+            <form id="mealForm">
+              <div class="row"><div><label>সদস্য</label><select id="mealMember"></select></div><div><label>তারিখ</label><input type="date" id="mealDate" required></div></div>
+              <label>মিল সংখ্যা (ওই দিনে)</label><input type="number" id="mealCount" min="0" step="0.5" value="1" inputmode="decimal" required>
+              <button class="btn-green" type="submit">➕ মিল যোগ করুন</button>
+            </form>
+            <p class="muted">একই সদস্যের একই তারিখে আবার যোগ করলে মিল সংখ্যা যোগ হবে।</p>
+          </div>
+          <div class="card">
+            <h2>মিলের তালিকা</h2>
+            <div id="mealList" style="margin-top:12px"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== Page: Bazar add (admin) ===== -->
+      <section id="page-bazarAdd" class="page hidden">
+        <div class="split">
+          <div class="card">
+            <h2>🛒 বাজার যোগ করুন</h2>
+            <form id="bazarForm">
+              <div class="row"><div><label>বাজারের তারিখ</label><input type="date" id="bzDate" required></div><div><label>কে বাজার করলো</label><select id="bzBy"></select></div></div>
+              <label>সদাই (প্রথম অক্ষর লিখলেই নাম আসবে)</label>
+              <div id="bazarItems"></div>
+              <button type="button" class="btn-outline" id="addBazarRow">➕ আরেকটি সদাই যোগ করুন</button>
+              <div class="row" style="margin-top:10px"><div><label>দোকান বাকি (টাকা)</label><input type="number" id="bzCredit" min="0" value="0" inputmode="decimal"></div><div><label>মন্তব্য</label><input id="bzNote" placeholder="ঐচ্ছিক"></div></div>
+              <label>রিসিটের ছবি (ঐচ্ছিক)</label><input type="file" id="bzReceipt" accept="image/*">
+              <button class="btn-green" type="submit">➕ বাজার যোগ করুন</button>
+            </form>
+          </div>
+          <div class="card">
+            <h2>বাজারের তালিকা</h2>
+            <div id="bazarAdminList" style="margin-top:12px"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== Page: Fines (admin) ===== -->
+      <section id="page-fines" class="page hidden">
+        <div class="split">
+          <div class="card">
+            <h2>⚠️ জরিমানা যোগ করুন</h2>
+            <form id="fineForm">
+              <div class="row"><div><label>সদস্য</label><select id="fineMember"></select></div><div><label>তারিখ</label><input type="date" id="fineDate" required></div></div>
+              <div class="row"><div><label>জরিমানা (টাকা)</label><input type="number" id="fineAmount" min="1" inputmode="decimal" required></div><div><label>কারণ</label><input id="fineReason" placeholder="যেমন: দেরিতে জমা"></div></div>
+              <button class="btn-green" type="submit">➕ জরিমানা যোগ করুন</button>
+            </form>
+          </div>
+          <div class="card">
+            <h2>জরিমানার তালিকা</h2>
+            <div id="fineList" style="margin-top:12px"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== Page: Reports (admin) ===== -->
+      <section id="page-reports" class="page hidden">
+        <div class="export-grid">
+          <div class="card export-card">
+            <h2>📄 PDF রিপোর্ট</h2>
+            <p>এই মাসের পুরো হিসাব — সদস্য, জমা, মিল, খরচ ও পাবে/দেবে — এক পাতায়। প্রিন্ট বা PDF হিসেবে সংরক্ষণ করুন, মেসের গ্রুপে শেয়ার করুন।</p>
+            <button class="btn-green" id="btnPdf">📄 PDF রিপোর্ট</button>
+          </div>
+          <div class="card export-card">
+            <h2>📊 Excel (CSV)</h2>
+            <p>জমা, বাজার ও সদস্য হিসাবের পুরো তালিকা CSV ফাইলে — Excel বা Google Sheets-এ খুলে নিজের মতো হিসাব করুন।</p>
+            <button class="btn-green" id="btnCsv">📊 Excel (CSV) ডাউনলোড</button>
+          </div>
+          <div class="card export-card">
+            <h2>💾 JSON ব্যাকআপ</h2>
+            <p>সব ডেটার সম্পূর্ণ ব্যাকআপ এক ফাইলে। নিয়মিত ডাউনলোড করে রাখুন — ফোন বদলালেও ডেটা ফিরিয়ে আনতে পারবেন।</p>
+            <button class="btn-outline" id="btnBackup">💾 ব্যাকআপ (JSON) ডাউনলোড</button>
+          </div>
+          <div class="card export-card">
+            <h2>📥 ব্যাকআপ ফেরান</h2>
+            <p>আগে নেওয়া JSON ব্যাকআপ ফাইল থেকে সব ডেটা ফিরিয়ে আনুন। সতর্কতা: বর্তমান ডেটা ব্যাকআপের ডেটা দিয়ে বদলে যাবে।</p>
+            <label class="btn-outline" style="display:block;cursor:pointer">📥 ব্যাকআপ থেকে ফিরিয়ে আনুন <input type="file" id="importFile" accept=".json" class="hidden"></label>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== Page: Settings (admin) ===== -->
+      <section id="page-settings" class="page hidden">
+        <div class="card">
+          <h2>☁️ ক্লাউড ব্যাকআপ (Firebase)</h2>
+          <p class="muted">Firebase চালু করলে ক্যাশ/সাইট ডেটা মুছলেও ডেটা হারাবে না — ডেটা অনলাইনে জমা থাকবে, অন্য ফোন/কম্পিউটারেও দেখা যাবে। সেটআপ গাইড: GitHub-এ <b>CLOUD-SETUP-BANGLA.md</b> দেখুন (ফ্রি, ~৫ মিনিট)।</p>
+          <p id="cloudStatusText" class="muted">ক্লাউড সেটআপ হয়নি — ডেটা শুধু এই ব্রাউজারেই আছে।</p>
+          <label>Firebase কনফিগ (JSON)</label>
+          <textarea id="fbConfigText" rows="4" style="width:100%;padding:12px;border:1px solid #b7d9c2;border-radius:8px;font-family:inherit;font-size:14px" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","storageBucket":"...","messagingSenderId":"...","appId":"..."}'></textarea>
+          <p style="margin-top:8px">
+            <button class="btn-green" id="btnFbSave" type="button">💾 কনফিগ সংরক্ষণ করুন</button>
+            <button class="btn-outline" id="btnFbTest" type="button">🔗 সংযোগ পরীক্ষা করুন</button>
+            <button class="btn-outline" id="btnFbClear" type="button">ক্লাউড বন্ধ করুন</button>
+          </p>
+        </div>
+        <div class="card">
+          <h2>Admin পাসওয়ার্ড বদলান</h2>
+          <form id="passForm">
+            <div class="row"><div><label>নতুন ইউজারনেম</label><input id="newUser" required></div><div><label>নতুন পাসওয়ার্ড</label><input id="newPass" type="password" required></div></div>
+            <button class="btn-green" type="submit">পাসওয়ার্ড বদলান</button>
+          </form>
+          <p class="muted" style="margin-top:10px">ডিফল্ট লগইন: ইউজারনেম <b>wkazisan</b>, পাসওয়ার্ড <b>wkazisan</b> — প্রথম লগইনের পর অবশ্যই বদলে নিন।</p>
+        </div>
+      </section>
+
+      <div id="printReport"></div>
+    </main>
+    <footer>
+      Bangladeshi Open Mess Manager — ওপেন সোর্স (MIT License) • সংস্করণ ২.৫ •
+      <a href="https://github.com/wkazisan/bangladeshi-open-mess-manager">GitHub-এ দেখুন ও Contribute করুন</a>
+    </footer>
+  </div>
+</div>
 
 <!-- Login modal -->
 <div id="loginModal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:50">
-  <div class="card" style="width:320px;max-width:90vw">
+  <div class="card login-card" style="width:340px;max-width:90vw">
+    <div class="login-ic">🔐</div>
     <h2>Admin Login</h2>
+    <span class="muted">মেসের হিসাব পরিচালনা করতে লগইন করুন</span>
     <form id="loginForm">
       <label>ইউজারনেম</label><input id="loginUser" required>
       <label>পাসওয়ার্ড</label><input id="loginPass" type="password" required>
@@ -271,7 +459,7 @@ footer{text-align:center;color:#6b7280;font-size:13px;padding:20px}
 
 <script>
 "use strict";
-const BOMM_VERSION='2.3';
+const BOMM_VERSION='2.5';
 const LS_KEY='bomm_data_v1';
 const PRODUCTS=[
 ["চাল","কেজি"],["আটা","কেজি"],["ময়দা","কেজি"],["সুজি","কেজি"],
@@ -324,7 +512,13 @@ function getFbConfig(){
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('load failed: '+src));document.head.appendChild(s);});}
 function setCloudStatus(s){
   cloudStatus=s;
-  const st=$('cloudStatusText'),warn=$('backupWarn'),txt=$('warnText');
+  const st=$('cloudStatusText'),warn=$('backupWarn'),txt=$('warnText'),chip=$('cloudChip');
+  if(chip){
+    if(s==='online'){chip.textContent='☁️ ক্লাউড চালু';chip.className='cloud-chip ok';}
+    else if(s==='connecting'){chip.textContent='☁️ সংযোগ হচ্ছে…';chip.className='cloud-chip warn';}
+    else if(s==='offline'||s==='error'){chip.textContent='⚠️ ক্লাউড বন্ধ';chip.className='cloud-chip warn';}
+    else{chip.textContent='💾 শুধু ব্রাউজারে';chip.className='cloud-chip off';}
+  }
   if(!st||!warn||!txt)return;
   if(s==='online'){
     st.textContent='☁️ ক্লাউড ব্যাকআপ চালু — ডেটা অনলাইনে জমা হচ্ছে।';
@@ -445,18 +639,49 @@ function render(){
   $('newUser').value=data.settings.user;
   $('loginBtn').classList.toggle('hidden',isAdmin);
   $('logoutBtn').classList.toggle('hidden',!isAdmin);
-  $('adminPanel').classList.toggle('hidden',!isAdmin);
+  document.body.classList.toggle('is-admin',isAdmin);
+  $('adminDashWrap').classList.toggle('hidden',!isAdmin);
+  if(!isAdmin&&ADMIN_PAGES.has(currentPage))showPage('dashboard');
 }
 window.delMember=function(id){if(!confirm('সদস্য মুছবেন? তার জমা/মিল/জরিমানাও মুছে যাবে।'))return;data.members=data.members.filter(m=>m.id!==id);data.deposits=data.deposits.filter(d=>d.memberId!==id);data.meals=data.meals.filter(m=>m.memberId!==id);data.fines=data.fines.filter(f=>f.memberId!==id);save();render();};
 window.delItem=function(kind,id){if(!confirm('মুছবেন?'))return;data[kind]=data[kind].filter(x=>x.id!==id);save();render();};
 let editingMemberId=null;
 window.editMember=function(id){const m=data.members.find(x=>x.id===id);if(!m)return;editingMemberId=id;$('memberName').value=m.name;$('memberRoom').value=m.room||'';$('memberSubmitBtn').textContent='💾 আপডেট করুন';$('memberName').focus();$('memberForm').scrollIntoView({behavior:'smooth',block:'center'});};
 
-// Tabs
-function showAtab(name){document.querySelectorAll('#adminTabs button').forEach(x=>x.classList.toggle('active',x.dataset.atab===name));document.querySelectorAll('.atabpage').forEach(p=>p.classList.add('hidden'));$('atab-'+name).classList.remove('hidden');}
-document.querySelectorAll('#publicTabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#publicTabs button').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('.tabpage').forEach(p=>p.classList.add('hidden'));$('tab-'+b.dataset.tab).classList.remove('hidden');});
-document.querySelectorAll('#adminTabs button').forEach(b=>b.onclick=()=>showAtab(b.dataset.atab));
-document.querySelectorAll('.quick-actions button').forEach(b=>b.onclick=()=>showAtab(b.dataset.goto));
+// ===== Page router (v2.5: sidebar switches pages; admin pages gated by login) =====
+const PAGES={
+  dashboard:['ড্যাশবোর্ড','এই মাসের সারসংক্ষেপ'],
+  settlement:['সদস্য হিসাব','কে কত পাবে / দেবে'],
+  bazarList:['বাজার তালিকা','এই মাসের বাজার'],
+  members:['সদস্য','সদস্য যোগ, এডিট ও মুছুন'],
+  deposits:['জমা','সদস্যদের জমা'],
+  meals:['মিল','দৈনিক মিলের হিসাব'],
+  bazarAdd:['বাজার যোগ','আজকের বাজার'],
+  fines:['জরিমানা','জরিমানার তালিকা'],
+  reports:['রিপোর্ট','PDF / Excel / ব্যাকআপ'],
+  settings:['সেটিংস','ক্লাউড ব্যাকআপ ও পাসওয়ার্ড']
+};
+const ADMIN_PAGES=new Set(['members','deposits','meals','bazarAdd','fines','reports','settings']);
+let currentPage='dashboard';
+function showPage(name){
+  if(ADMIN_PAGES.has(name)&&!isAdmin){$('loginModal').classList.remove('hidden');$('loginErr').textContent='';return;}
+  currentPage=name;
+  document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));
+  $('page-'+name).classList.remove('hidden');
+  document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===name));
+  $('pageTitle').textContent=PAGES[name][0];
+  $('pageSub').textContent=PAGES[name][1];
+  closeSidebar();
+  window.scrollTo({top:0});
+}
+function showAtab(name){showPage(name);} // compatibility: quick actions used showAtab
+document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>showPage(b.dataset.page));
+document.querySelectorAll('.quick-actions button').forEach(b=>b.onclick=()=>showPage(b.dataset.goto));
+// Mobile drawer
+function closeSidebar(){$('sidebar').classList.remove('open');$('sideOverlay').classList.add('hidden');}
+$('menuBtn').onclick=()=>{$('sidebar').classList.add('open');$('sideOverlay').classList.remove('hidden');};
+$('sideOverlay').onclick=closeSidebar;
+window.addEventListener('keydown',e=>{if(e.key==='Escape')closeSidebar();});
 
 // Bazar item rows + custom autocomplete (native <datalist> is unreliable on Android Chrome,
 // so suggestions are rendered as a real dropdown below the input)
@@ -493,7 +718,7 @@ function bazarRow(){
   attachAutocomplete(div);
   return div;
 }
-function resetBazarRows(){$('bazarItems').innerHTML='';$('bazarItems').appendChild(bazarRow());$('bazarItems').appendChild(bazarRow());}
+function resetBazarRows(){$('bazarItems').innerHTML='';$('bazarItems').appendChild(bazarRow());} // one row only: a 2nd empty required row silently blocked submit (native validation)
 $('addBazarRow').onclick=()=>$('bazarItems').appendChild(bazarRow());
 
 // Forms
