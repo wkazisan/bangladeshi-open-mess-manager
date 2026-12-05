@@ -61,6 +61,10 @@ header p{opacity:.88;font-size:14px;margin-top:2px}
 .cloud-chip.ok{background:var(--green-100);color:var(--green-800)}
 .cloud-chip.warn{background:#fef3c7;color:#92400e}
 .cloud-chip.off{background:#f1f5f9;color:#475569}
+.fb-test-result{margin-top:10px;font-weight:600}
+.fb-test-result.ok{color:#15803d}
+.fb-test-result.err{color:#b91c1c}
+.fb-test-result.busy{color:#5c6f62}
 .month-label{font-weight:600;color:var(--green-900);font-size:14px;white-space:nowrap}
 .topbar input[type=month]{padding:11px 12px;border:1.5px solid #c9dccd;border-radius:12px;font-family:inherit;font-size:15px;min-height:48px;background:#fbfdfb;max-width:160px}
 .topbar input[type=month]:focus{outline:none;border-color:var(--green-700);box-shadow:0 0 0 3px rgba(21,128,61,.15)}
@@ -175,7 +179,8 @@ footer a{color:var(--green-700);font-weight:600}
 }
 @media(max-width:600px){
   #installBtn{display:none}
-  .topbar input[type=month]{max-width:140px}
+  .month-text{display:none}
+  .topbar input[type=month]{max-width:185px;width:185px}
   .topbar{padding:10px 12px;gap:8px}
 }
 </style>
@@ -205,7 +210,7 @@ footer a{color:var(--green-700);font-weight:600}
     <div class="side-foot">
       <button class="btn-green" id="loginBtn">🔐 Admin Login</button>
       <button class="btn-red hidden" id="logoutBtn">Logout</button>
-      <p class="ver">সংস্করণ ২.৫ • <a href="https://github.com/wkazisan/bangladeshi-open-mess-manager">GitHub</a></p>
+      <p class="ver">সংস্করণ ২.৫.১ • <a href="https://github.com/wkazisan/bangladeshi-open-mess-manager">GitHub</a></p>
     </div>
   </aside>
   <div class="shell">
@@ -218,7 +223,7 @@ footer a{color:var(--green-700);font-weight:600}
       <div class="page-title"><h1 id="pageTitle">ড্যাশবোর্ড</h1><span id="pageSub">এই মাসের সারসংক্ষেপ</span></div>
       <div class="top-spacer"></div>
       <span id="cloudChip" class="cloud-chip off">💾 শুধু ব্রাউজারে</span>
-      <label class="month-label">মাস: <input type="month" id="monthPicker"></label>
+      <label class="month-label"><span class="month-text">মাস:</span> <input type="month" id="monthPicker"></label>
       <button class="btn-outline" id="installBtn" title="Chrome-এ Install করুন">📲 Install</button>
     </div>
     <main>
@@ -421,6 +426,7 @@ footer a{color:var(--green-700);font-weight:600}
             <button class="btn-outline" id="btnFbTest" type="button">🔗 সংযোগ পরীক্ষা করুন</button>
             <button class="btn-outline" id="btnFbClear" type="button">ক্লাউড বন্ধ করুন</button>
           </p>
+          <p id="fbTestResult" class="fb-test-result" role="status"></p>
         </div>
         <div class="card">
           <h2>Admin পাসওয়ার্ড বদলান</h2>
@@ -435,7 +441,7 @@ footer a{color:var(--green-700);font-weight:600}
       <div id="printReport"></div>
     </main>
     <footer>
-      Bangladeshi Open Mess Manager — ওপেন সোর্স (MIT License) • সংস্করণ ২.৫ •
+      Bangladeshi Open Mess Manager — ওপেন সোর্স (MIT License) • সংস্করণ ২.৫.১ •
       <a href="https://github.com/wkazisan/bangladeshi-open-mess-manager">GitHub-এ দেখুন ও Contribute করুন</a>
     </footer>
   </div>
@@ -459,7 +465,7 @@ footer a{color:var(--green-700);font-weight:600}
 
 <script>
 "use strict";
-const BOMM_VERSION='2.5';
+const BOMM_VERSION='2.5.1';
 const LS_KEY='bomm_data_v1';
 const PRODUCTS=[
 ["চাল","কেজি"],["আটা","কেজি"],["ময়দা","কেজি"],["সুজি","কেজি"],
@@ -784,10 +790,13 @@ $('btnFbSave').onclick=async()=>{
   else alert('ক্লাউড সংযোগ হয়নি। কনফিগ ও ইন্টারনেট যাচাই করুন।');
 };
 $('btnFbTest').onclick=async()=>{
+  const r=$('fbTestResult');
+  const show=(cls,msg)=>{if(r){r.textContent=msg;r.className='fb-test-result '+cls;}};
+  show('busy','⏳ সংযোগ পরীক্ষা চলছে…');
   const ok=await initFirebase();
-  if(!ok){alert('ক্লাউড সংযোগ হয়নি। কনফিগ ও ইন্টারনেট যাচাই করুন।');return;}
-  try{await fbDb.collection('mess').doc('main').get();alert('ক্লাউড সংযোগ ঠিক আছে।');}
-  catch(e){alert('ক্লাউড সংযোগ হয়নি: '+e.message);}
+  if(!ok){show('err','❌ ক্লাউড সংযোগ হয়নি। কনফিগ ও ইন্টারনেট যাচাই করুন।');return;}
+  try{await fbDb.collection('mess').doc('main').get();show('ok','✅ ক্লাউড সংযোগ ঠিক আছে।');}
+  catch(e){setCloudStatus('offline');show('err','❌ ক্লাউড সংযোগ হয়নি: '+e.message);}
 };
 $('btnFbClear').onclick=()=>{
   if(!confirm('ক্লাউড সংযোগ বন্ধ করবেন? ডেটা এই ব্রাউজারেই থাকবে।'))return;
