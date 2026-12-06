@@ -210,7 +210,7 @@ footer a{color:var(--green-700);font-weight:600}
     <div class="side-foot">
       <button class="btn-green" id="loginBtn">🔐 Admin Login</button>
       <button class="btn-red hidden" id="logoutBtn">Logout</button>
-      <p class="ver">সংস্করণ ২.৫.১ • <a href="https://github.com/wkazisan/bangladeshi-open-mess-manager">GitHub</a></p>
+      <p class="ver">সংস্করণ ২.৫.২ • <a href="https://github.com/wkazisan/bangladeshi-open-mess-manager">GitHub</a></p>
     </div>
   </aside>
   <div class="shell">
@@ -436,6 +436,11 @@ footer a{color:var(--green-700);font-weight:600}
           </form>
           <p class="muted" style="margin-top:10px">ডিফল্ট লগইন: ইউজারনেম <b>wkazisan</b>, পাসওয়ার্ড <b>wkazisan</b> — প্রথম লগইনের পর অবশ্যই বদলে নিন।</p>
         </div>
+        <div class="card">
+          <h2>🧹 TEST ডেটা মুছে ফেলুন</h2>
+          <p class="muted">টেস্টের জন্য বানানো সব ডেটা একবারে মুছে যাবে — নাম TEST দিয়ে শুরু এমন সদস্য (তাদের জমা/মিল/জরিমানাসহ) আর TEST নামের বাজার। আসল সদস্য বা হিসাব কিছু মুছবে না। মুছলে ক্লাউড থেকেও মুছে যাবে।</p>
+          <button class="btn-red" id="btnClearTest" type="button">🧹 সব TEST ডেটা মুছুন</button>
+        </div>
       </section>
 
       <div id="printReport"></div>
@@ -465,7 +470,7 @@ footer a{color:var(--green-700);font-weight:600}
 
 <script>
 "use strict";
-const BOMM_VERSION='2.5.1';
+const BOMM_VERSION='2.5.2';
 const LS_KEY='bomm_data_v1';
 const PRODUCTS=[
 ["চাল","কেজি"],["আটা","কেজি"],["ময়দা","কেজি"],["সুজি","কেজি"],
@@ -651,6 +656,20 @@ function render(){
 }
 window.delMember=function(id){if(!confirm('সদস্য মুছবেন? তার জমা/মিল/জরিমানাও মুছে যাবে।'))return;data.members=data.members.filter(m=>m.id!==id);data.deposits=data.deposits.filter(d=>d.memberId!==id);data.meals=data.meals.filter(m=>m.memberId!==id);data.fines=data.fines.filter(f=>f.memberId!==id);save();render();};
 window.delItem=function(kind,id){if(!confirm('মুছবেন?'))return;data[kind]=data[kind].filter(x=>x.id!==id);save();render();};
+window.clearTestData=function(){
+  const isTestName=n=>/^TEST/i.test((n||'').trim());
+  const testIds=data.members.filter(m=>isTestName(m.name)).map(m=>m.id);
+  const testBazar=data.bazar.filter(b=>b.items.some(i=>isTestName(i.name))||testIds.includes(b.by));
+  if(!testIds.length&&!testBazar.length){alert('কোনো TEST ডেটা নেই।');return;}
+  if(!confirm('সব TEST ডেটা মুছে যাবে: '+testIds.length+' জন TEST সদস্য (তাদের জমা/মিল/জরিমানাসহ) আর '+testBazar.length+'টি TEST বাজার। আসল ডেটা থাকবে। নিশ্চিত?'))return;
+  data.members=data.members.filter(m=>!isTestName(m.name));
+  data.deposits=data.deposits.filter(d=>!testIds.includes(d.memberId));
+  data.meals=data.meals.filter(m=>!testIds.includes(m.memberId));
+  data.fines=data.fines.filter(f=>!testIds.includes(f.memberId));
+  data.bazar=data.bazar.filter(b=>!testIds.includes(b.by)&&!b.items.some(i=>isTestName(i.name)));
+  save();render();alert('TEST ডেটা মুছে গেছে। এখন আসল হিসাব শুরু করতে পারো।');
+};
+$('btnClearTest').onclick=()=>window.clearTestData();
 let editingMemberId=null;
 window.editMember=function(id){const m=data.members.find(x=>x.id===id);if(!m)return;editingMemberId=id;$('memberName').value=m.name;$('memberRoom').value=m.room||'';$('memberSubmitBtn').textContent='💾 আপডেট করুন';$('memberName').focus();$('memberForm').scrollIntoView({behavior:'smooth',block:'center'});};
 
